@@ -138,7 +138,6 @@ def test_refresh_rejects_expired_suspended_and_inactive(db_session):
     assert client.post(
         "/api/v1/auth/refresh", json={"refresh_token": refresh_token}
     ).status_code == 401
-
     stored_model.expires_at = datetime.now(UTC).replace(tzinfo=None) + timedelta(days=1)
     db_session.commit()
 
