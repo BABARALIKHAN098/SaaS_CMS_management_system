@@ -168,6 +168,5 @@ def test_postgresql_enforces_timetable_constraints_and_tenant_foreign_keys(
             start_time=time(9),
             end_time=time(10),
             exam_type="unknown",
-            title="Fictional Exam",
         ),
     )

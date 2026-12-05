@@ -45,7 +45,7 @@ export default function TimetablePage() {
       <BackLink href="/dashboard">Back to dashboard</BackLink>
       <header className="page-heading"><p className="eyebrow">Schedule</p><h1>Class Timetable</h1></header>
 
-      {makeup.status === "loading" && <LoadingState />}
+      {makeup.status === "loading" && <LoadingState label="Loading makeup classes" />}
       {makeup.status === "error" && <ErrorState onRetry={makeup.retry} />}
       {(makeup.status === "success" || makeup.status === "empty") && makeup.data && (
         <MakeupSection items={makeup.status === "empty" ? [] : makeup.data.items} timezone={makeup.data.timezone} />
@@ -67,7 +67,7 @@ export default function TimetablePage() {
             <input id="timetable-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
             <button type="button" onClick={() => shiftDate(1)} aria-label="Next day">Next day</button>
           </div>
-          {day.status === "loading" && <LoadingState />}
+          {day.status === "loading" && <LoadingState label="Loading day timetable" />}
           {day.status === "error" && <ErrorState onRetry={day.retry} />}
           {(day.status === "success" || day.status === "empty") && day.data && <TimetableDayView items={day.status === "empty" ? [] : day.data.items} timezone={day.data.timezone} />}
         </>
@@ -75,7 +75,7 @@ export default function TimetablePage() {
 
       {view === "week" && (
         <>
-          {week.status === "loading" && <LoadingState />}
+          {week.status === "loading" && <LoadingState label="Loading week timetable" />}
           {week.status === "error" && <ErrorState onRetry={week.retry} />}
           {(week.status === "success" || week.status === "empty") && week.data && <TimetableWeekView items={week.status === "empty" ? [] : week.data.items} timezone={week.data.timezone} />}
         </>
