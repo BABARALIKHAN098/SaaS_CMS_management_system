@@ -1,0 +1,83 @@
+from sqlalchemy import select
+
+from app.academics.models import (
+    Course,
+    CourseOffering,
+    Enrollment,
+    Program,
+    Student,
+    Term,
+)
+from app.attendance.models import AttendanceRecord
+from app.auth.models import User
+from app.scripts.seed import seed_demo_data
+from app.tenants.models import Tenant
+
+
+def row_counts(session, tenant_id):
+    models = (
+        Program,
+        Term,
+        Course,
+        CourseOffering,
+        Student,
+        User,
+        Enrollment,
+        AttendanceRecord,
+    )
+    return {
+        model.__tablename__: len(
+            session.scalars(select(model.id).where(model.tenant_id == tenant_id)).all()
+        )
+        for model in models
+    }
+
+
+def test_seed_rebuilds_expected_rows_for_both_tenants(db_session):
+    engine = db_session.get_bind()
+    db_session.commit()
+    seed_demo_data(engine, "throwaway-test-password")
+    tenants = db_session.scalars(select(Tenant).order_by(Tenant.slug)).all()
+    assert [tenant.slug for tenant in tenants] == ["demo-a", "demo-b"]
+    counts = {tenant.slug: row_counts(db_session, tenant.id) for tenant in tenants}
+
+    expected = {
+        "programs": 2,
+        "terms": 2,
+        "courses": 8,
+        "course_offerings": 8,
+        "students": 10,
+        "users": 10,
+        "enrollments": 55,
+        "attendance_records": 1100,
+    }
+    assert counts == {"demo-a": expected, "demo-b": expected}
+    for tenant in tenants:
+        students = db_session.scalars(
+            select(Student).where(Student.tenant_id == tenant.id)
+        ).all()
+        below_minimum = 0
+        for student in students:
+            enrollments = db_session.scalars(
+                select(Enrollment).where(Enrollment.student_id == student.id)
+            ).all()
+            for enrollment in enrollments:
+                statuses = db_session.scalars(
+                    select(AttendanceRecord.status).where(
+                        AttendanceRecord.enrollment_id == enrollment.id
+                    )
+                ).all()
+                assert 20 <= len(statuses) <= 30
+                if sum(status == "present" for status in statuses) / len(statuses) < 0.75:
+                    below_minimum += 1
+                    break
+        assert below_minimum == 2
+
+    db_session.commit()
+    seed_demo_data(engine, "throwaway-test-password")
+    db_session.expire_all()
+    rebuilt = {
+        tenant.slug: row_counts(db_session, tenant.id)
+        for tenant in db_session.scalars(select(Tenant).order_by(Tenant.slug)).all()
+    }
+    assert rebuilt == counts

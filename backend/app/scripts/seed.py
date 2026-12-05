@@ -1,0 +1,191 @@
+from datetime import UTC, date, datetime, time, timedelta
+from uuid import NAMESPACE_URL, UUID, uuid5
+
+from argon2 import PasswordHasher
+from sqlalchemy import create_engine, delete
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session
+
+from app.academics.models import Course, CourseOffering, Enrollment, Program, Student, Term
+from app.attendance.models import AttendanceRecord
+from app.auth.models import AuditLog, RefreshToken, User
+from app.core.config import settings
+from app.tenants.models import Tenant
+
+COURSE_CODES = ("FIC101", "FIC102", "FIC201", "FIC202", "FIC301", "FIC302", "FIC401", "FIC402")
+TENANTS = (
+    ("demo-a", "Demo University A", "#2563EB", "A"),
+    ("demo-b", "Demo University B", "#16A34A", "B"),
+)
+
+
+def stable_id(tenant_slug: str, kind: str, value: str) -> UUID:
+    return uuid5(NAMESPACE_URL, f"student-portal:{tenant_slug}:{kind}:{value}")
+
+
+def seed_demo_data(engine: Engine, demo_password: str) -> None:
+    today = date.today()
+    hasher = PasswordHasher()
+    with Session(engine) as session, session.begin():
+        for model in (
+            AttendanceRecord,
+            RefreshToken,
+            AuditLog,
+            Enrollment,
+            CourseOffering,
+            Student,
+            Course,
+            Term,
+            Program,
+            User,
+            Tenant,
+        ):
+            session.execute(delete(model))
+
+        for slug, tenant_name, color, short_code in TENANTS:
+            tenant_id = stable_id(slug, "tenant", slug)
+            tenant = Tenant(
+                id=tenant_id,
+                name=tenant_name,
+                slug=slug,
+                primary_color=color,
+                attendance_minimum_percent=75,
+                timezone="UTC",
+            )
+            session.add(tenant)
+            session.flush()
+
+            programs = []
+            for index in range(2):
+                program = Program(
+                    id=stable_id(slug, "program", str(index)),
+                    tenant_id=tenant_id,
+                    name=f"Fictional Program {index + 1}",
+                    code=f"FIC-P{index + 1}",
+                    department_name=f"Fictional Department {index + 1}",
+                    total_terms=8,
+                )
+                programs.append(program)
+                session.add(program)
+
+            current_term = Term(
+                id=stable_id(slug, "term", "current"),
+                tenant_id=tenant_id,
+                name="Fictional Current Term",
+                start_date=today - timedelta(days=90),
+                end_date=today + timedelta(days=90),
+                is_current=True,
+            )
+            previous_term = Term(
+                id=stable_id(slug, "term", "previous"),
+                tenant_id=tenant_id,
+                name="Fictional Previous Term",
+                start_date=today - timedelta(days=270),
+                end_date=today - timedelta(days=100),
+                is_current=False,
+            )
+            session.add_all((current_term, previous_term))
+            session.flush()
+
+            courses = []
+            for index, code in enumerate(COURSE_CODES):
+                course = Course(
+                    id=stable_id(slug, "course", code),
+                    tenant_id=tenant_id,
+                    code=code,
+                    title=f"Fictional Course {index + 1:02d}",
+                    credit_hours=3,
+                    description="Fictional demonstration course.",
+                )
+                courses.append(course)
+                session.add(course)
+            session.flush()
+
+            offerings = []
+            for index, course in enumerate(courses):
+                offering = CourseOffering(
+                    id=stable_id(slug, "offering", course.code),
+                    tenant_id=tenant_id,
+                    course_id=course.id,
+                    term_id=current_term.id,
+                    section="A",
+                    instructor_name=f"Fictional Instructor {index + 1:02d}",
+                    room=f"Demo Room {index + 1:02d}",
+                    schedule_note="Fictional schedule",
+                )
+                offerings.append(offering)
+                session.add(offering)
+            session.flush()
+
+            for student_index in range(10):
+                registration = f"{short_code}-FIC-{student_index + 1:03d}"
+                user = User(
+                    id=stable_id(slug, "user", registration),
+                    tenant_id=tenant_id,
+                    username=registration,
+                    password_hash=hasher.hash(demo_password),
+                    role="student",
+                    is_active=True,
+                )
+                session.add(user)
+                session.flush()
+                student = Student(
+                    id=stable_id(slug, "student", registration),
+                    tenant_id=tenant_id,
+                    user_id=user.id,
+                    registration_number=registration,
+                    full_name=f"Fictional Student {short_code}{student_index + 1:02d}",
+                    email=f"{registration.lower()}@example.invalid",
+                    program_id=programs[student_index % 2].id,
+                    current_term_id=current_term.id,
+                    status="active",
+                )
+                session.add(student)
+                session.flush()
+
+                enrollment_count = 5 + student_index % 2
+                for course_index, offering in enumerate(offerings[:enrollment_count]):
+                    enrollment_id = stable_id(
+                        slug, "enrollment", f"{registration}:{offering.id}"
+                    )
+                    enrollment = Enrollment(
+                        id=enrollment_id,
+                        tenant_id=tenant_id,
+                        student_id=student.id,
+                        course_offering_id=offering.id,
+                        status="enrolled",
+                        enrolled_at=datetime.combine(
+                            today - timedelta(days=60), time.min, tzinfo=UTC
+                        ),
+                    )
+                    session.add(enrollment)
+                    session.flush()
+
+                    for attendance_index in range(20):
+                        below_minimum = student_index < 2 and course_index == 0
+                        absent_count = 7 if below_minimum else 2
+                        status = "absent" if attendance_index < absent_count else "present"
+                        session.add(
+                            AttendanceRecord(
+                                id=stable_id(
+                                    slug,
+                                    "attendance",
+                                    f"{registration}:{offering.id}:{attendance_index}",
+                                ),
+                                tenant_id=tenant_id,
+                                enrollment_id=enrollment_id,
+                                class_date=today - timedelta(days=attendance_index + 1),
+                                status=status,
+                            )
+                        )
+
+
+def main() -> None:
+    engine = create_engine(settings.database_url)
+    seed_demo_data(engine, settings.demo_password)
+    engine.dispose()
+    print("Demo data rebuilt for demo-a and demo-b.")
+
+
+if __name__ == "__main__":
+    main()
