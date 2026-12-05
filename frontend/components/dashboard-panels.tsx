@@ -1,9 +1,10 @@
 "use client";
 
 import type { Dashboard } from "../lib/api/generated";
+import Link from "next/link";
 
 export function LoadingSkeleton() {
-  return <div className="skeleton" aria-label="Loading" />;
+  return <div className="skeleton" role="status" aria-label="Loading" />;
 }
 
 export function ProgressBar({ value, label }: { value: number | null; label: string }) {
@@ -39,7 +40,7 @@ export function AtRiskPanel({ data, status, onRetry }: { data: Dashboard | null;
   return (
     <section className="panel">
       <h2>At-risk courses</h2>
-      {courses.length === 0 ? <p>No courses are below the attendance threshold.</p> : <ul>{courses.map((course) => <li key={course.course_code}><span>{course.course_code} — {course.title}</span><strong>{course.percent.toFixed(1)}%</strong></li>)}</ul>}
+      {courses.length === 0 ? <p>No courses are below the attendance threshold.</p> : <ul>{courses.map((course) => <li key={course.enrollment_id}><Link href={`/attendance/${encodeURIComponent(course.enrollment_id)}`}>{course.course_code} — {course.title}</Link><strong>{course.percent.toFixed(1)}%</strong></li>)}</ul>}
     </section>
   );
 }

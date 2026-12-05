@@ -46,9 +46,9 @@ export default function DashboardPage() {
   if (auth.status !== "signed-in") return <main className="page-content"><LoadingSkeleton /></main>;
 
   const tiles = [
-    ["Enrolled Courses", "/placeholder/courses", true],
-    ["My Attendance", "/placeholder/attendance", true],
-    ["Profile", "#", false],
+    ["Enrolled Courses", "/courses", true],
+    ["My Attendance", "/attendance", true],
+    ["My Profile", "/profile", true],
     ["Notifications", "#", false],
   ] as const;
 
@@ -65,7 +65,7 @@ export default function DashboardPage() {
 
       <section className="tile-grid" aria-label="Campus modules">
         {tiles.map(([label, href, enabled]) => (
-          <a key={label} className={`module-tile ${enabled ? "" : "disabled"}`} href={enabled ? href : undefined} aria-disabled={!enabled}>
+          <a key={label} className={`module-tile ${enabled ? "" : "disabled"}`} href={enabled ? href : undefined} aria-disabled={!enabled} tabIndex={enabled ? 0 : -1}>
             <span className="tile-icon" aria-hidden="true">□</span>
             <strong>{label}</strong>
             {!enabled && <small>Coming soon</small>}

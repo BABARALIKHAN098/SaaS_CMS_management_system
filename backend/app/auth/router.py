@@ -246,13 +246,16 @@ def me(
     profile = StudentRepository(db, context.tenant_id).get_profile(context.student_id)
     if profile is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="not_found")
-    student, program, term = profile
+    student, program, term, timezone = profile
 
     return MeProfile(
         full_name=student.full_name,
         registration_number=student.registration_number,
         email=student.email,
+        phone=student.phone,
         program_name=program.name,
+        department_name=program.department_name,
         current_term_name=term.name,
         status=student.status,
+        timezone=timezone,
     )

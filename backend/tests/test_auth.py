@@ -255,6 +255,9 @@ def test_refresh_rotation_reuse_and_logout(db_session):
 
 def test_context_me_cross_tenant_and_cross_student(db_session):
     tenant_a, tenant_b, _, _, _, student_a, student_a2, student_b = seed_auth_fixture(db_session)
+    tenant_a.timezone = "America/Chicago"
+    student_a.phone = "+1-555-0101"
+    db_session.commit()
     client = auth_client(db_session)
     login_a = login(client).json()
 
@@ -265,6 +268,18 @@ def test_context_me_cross_tenant_and_cross_student(db_session):
     assert me.status_code == 200
     assert me.json()["full_name"] == student_a.full_name
     assert me.json()["registration_number"] == student_a.registration_number
+    assert me.json() == {
+        "full_name": "Fictional Student A01",
+        "registration_number": "A-FIC-001",
+        "email": "student-a1@example.invalid",
+        "phone": "+1-555-0101",
+        "program_name": "Fictional Program",
+        "department_name": "Fictional Department",
+        "current_term_name": "Fictional Term A",
+        "status": "active",
+        "timezone": "America/Chicago",
+    }
+    assert "date_of_birth" not in me.json()
 
     login_b = login(client, "demo-b", "B-FIC-001").json()
     me_b = client.get(

@@ -34,3 +34,15 @@
 - The tenant slug is resolved from `<tenant>.localhost`; `NEXT_PUBLIC_TENANT_SLUG` is the local-development fallback.
 - The refresh token is handled only by Next.js auth route handlers and stored in an HttpOnly, Secure in production, SameSite=Lax cookie. The access token exists only in frontend memory.
 - The backend public branding endpoint supplies unauthenticated theme data; the protected theme endpoint supplies theme data after sign-in.
+
+## 2026-12-05 - Student pages
+
+- Kept `/api/v1/me/theme` limited to branding fields. `/api/v1/me` returns the tenant timezone and `/api/v1/me/attendance` returns the tenant's configured minimum percentage, so neither value is hard-coded in the UI.
+- Did not add a term selector; the enrollments endpoint already defaults to the current term. The courses list defaults to enrolled status.
+- Return-after-login accepts only same-site relative paths and falls back to `/dashboard` for absolute, protocol-relative, or malformed targets.
+- Protected page requests wait until session restoration completes, so an unauthenticated first render cannot trigger a premature session-expired redirect and lose the requested return path.
+- Kept unavailable syllabus and course-content sections as explicitly labelled, non-interactive placeholders. Profile is read-only and missing displayed values use a dash.
+- Attendance dates are date-only in the API, so formatting preserves the recorded calendar day while using the tenant timezone for readable display.
+- Pagination's unavailable previous/next actions remain keyboard-focusable with `aria-disabled` and visible focus indicators, so keyboard users can inspect all pagination controls without activating an invalid page.
+- Added the demo tenant subdomains to the configured CORS allowlist because the browser calls the API directly from each tenant-specific origin.
+- Raised the login-attempt limit only in the E2E CI job, so independent journey tests do not trip the production-default limit while backend rate-limit behavior remains covered by backend tests.

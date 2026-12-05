@@ -1,4 +1,14 @@
-import type { ApiError, Dashboard, PublicTenantBranding, PublicTheme } from "../api/generated";
+import type {
+  ApiError,
+  AttendanceRecordPage,
+  AttendanceSummaryPage,
+  Dashboard,
+  EnrollmentDetail,
+  EnrollmentPage,
+  MeProfile,
+  PublicTenantBranding,
+  PublicTheme,
+} from "../api/generated";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -72,6 +82,50 @@ export async function getTheme() {
 
 export async function getDashboard() {
   return backendRequest<Dashboard>("/api/v1/me/dashboard");
+}
+
+export async function getProfile() {
+  return backendRequest<MeProfile>("/api/v1/me");
+}
+
+export async function getEnrollments(params: {
+  status: "enrolled" | "completed" | "dropped";
+  page: number;
+  pageSize: number;
+}) {
+  const query = new URLSearchParams({
+    status: params.status,
+    page: String(params.page),
+    page_size: String(params.pageSize),
+  });
+  return backendRequest<EnrollmentPage>(`/api/v1/me/enrollments?${query}`);
+}
+
+export async function getEnrollment(id: string) {
+  return backendRequest<EnrollmentDetail>(`/api/v1/me/enrollments/${encodeURIComponent(id)}`);
+}
+
+export async function getAttendance(params: { page: number; pageSize: number }) {
+  const query = new URLSearchParams({
+    page: String(params.page),
+    page_size: String(params.pageSize),
+  });
+  return backendRequest<AttendanceSummaryPage>(`/api/v1/me/attendance?${query}`);
+}
+
+export async function getAttendanceRecords(
+  enrollmentId: string,
+  params: { page: number; pageSize: number; fromDate: string; toDate: string }
+) {
+  const query = new URLSearchParams({
+    page: String(params.page),
+    page_size: String(params.pageSize),
+  });
+  if (params.fromDate) query.set("from_date", params.fromDate);
+  if (params.toDate) query.set("to_date", params.toDate);
+  return backendRequest<AttendanceRecordPage>(
+    `/api/v1/me/attendance/${encodeURIComponent(enrollmentId)}?${query}`
+  );
 }
 
 export async function login(

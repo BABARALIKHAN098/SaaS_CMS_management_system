@@ -198,6 +198,7 @@ def get_dashboard(
         if summary.at_risk and summary.percent is not None:
             at_risk_courses.append(
                 AtRiskCourse(
+                    enrollment_id=row.enrollment_id,
                     course_code=row.course_code,
                     title=row.course_title,
                     percent=summary.percent,

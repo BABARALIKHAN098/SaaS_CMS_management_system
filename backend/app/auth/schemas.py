@@ -31,6 +31,9 @@ class MeProfile(BaseModel):
     full_name: str
     registration_number: str
     email: str
+    phone: str | None
     program_name: str
+    department_name: str
     current_term_name: str
     status: str
+    timezone: str

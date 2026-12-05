@@ -273,6 +273,8 @@ def test_attendance_summary_counts_leave_late_threshold_and_no_classes(student_p
     response = client.get("/api/v1/me/attendance", headers=headers(student_portal["token_a"]))
 
     assert response.status_code == 200
+    assert response.json()["minimum_percent"] == 75
+    assert set(response.json()) == {"items", "page", "page_size", "total", "minimum_percent"}
     items = {item["course_code"]: item for item in response.json()["items"]}
     mixed = items["FIC001"]
     assert mixed["total_classes"] == 10
@@ -432,7 +434,12 @@ def test_dashboard_uses_combined_attendance_and_handles_no_current_term(student_
     assert body["overall_attendance_percent"] == 71.4
     assert body["current_term_name"] == "Fictional Term A"
     assert body["at_risk_courses"] == [
-        {"course_code": "FIC001", "title": "Fictional Course 1", "percent": 70.0}
+        {
+            "enrollment_id": str(student_portal["enrollments"]["a1-enrolled"].id),
+            "course_code": "FIC001",
+            "title": "Fictional Course 1",
+            "percent": 70.0,
+        }
     ]
 
     db_session = student_portal["db_session"]

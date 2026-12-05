@@ -24,7 +24,8 @@ export default function LoginPage() {
     }
     setSubmitting(true);
     try {
-      await auth.signIn(username, password);
+      const returnTo = new URLSearchParams(window.location.search).get("returnTo");
+      await auth.signIn(username, password, returnTo);
       if (rememberUsername) localStorage.setItem("remembered_username", username);
       else localStorage.removeItem("remembered_username");
     } catch (cause) {

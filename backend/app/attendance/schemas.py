@@ -8,6 +8,7 @@ AttendanceStatus = Literal["present", "late", "absent", "leave"]
 
 
 class AttendanceSummaryItem(BaseModel):
+    enrollment_id: UUID
     course_offering_id: UUID
     course_code: str
     course_title: str
@@ -25,6 +26,7 @@ class AttendanceSummaryPage(BaseModel):
     page: int
     page_size: int
     total: int
+    minimum_percent: int
 
 
 class AttendanceRecordItem(BaseModel):
