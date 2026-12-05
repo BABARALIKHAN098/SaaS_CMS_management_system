@@ -34,6 +34,10 @@ class User(UUIDPrimaryKey, Timestamped, Base):
     )
     is_active: Mapped[bool] = mapped_column(nullable=False, default=True, server_default="true")
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    failed_login_count: Mapped[int] = mapped_column(
+        nullable=False, default=0, server_default="0"
+    )
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class RefreshToken(UUIDPrimaryKey, Timestamped, Base):

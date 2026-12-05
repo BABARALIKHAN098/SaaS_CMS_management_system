@@ -1,1 +1,36 @@
-"""Authentication schemas are out of scope for this slice."""
+from pydantic import BaseModel, Field
+
+
+class LoginRequest(BaseModel):
+    tenant_slug: str = Field(min_length=1, max_length=80)
+    username: str = Field(min_length=1, max_length=120)
+    password: str = Field(min_length=1, max_length=1024)
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str = Field(min_length=1, max_length=2048)
+
+
+class LogoutRequest(BaseModel):
+    refresh_token: str = Field(min_length=1, max_length=2048)
+
+
+class Profile(BaseModel):
+    full_name: str
+    registration_number: str
+    tenant_name: str
+
+
+class TokenPair(BaseModel):
+    access_token: str
+    refresh_token: str
+    profile: Profile | None = None
+
+
+class MeProfile(BaseModel):
+    full_name: str
+    registration_number: str
+    email: str
+    program_name: str
+    current_term_name: str
+    status: str

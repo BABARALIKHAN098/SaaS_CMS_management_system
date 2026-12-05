@@ -1,15 +1,83 @@
-from fastapi import FastAPI
+from uuid import uuid4
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import router as api_router
+from app.auth.router import router as auth_router
 from app.core.config import settings
 
 app = FastAPI(title="Student Portal API", version=settings.app_version)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.allowed_origin],
+    allow_origins=[
+        origin.strip()
+        for origin in settings.allowed_origins.split(",")
+        if origin.strip()
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 app.include_router(api_router, prefix="/api/v1")
+app.include_router(auth_router, prefix="/api/v1")
+
+
+@app.middleware("http")
+async def request_security(request: Request, call_next):
+    request_id = str(uuid4())
+    request.state.request_id = request_id
+    try:
+        response = await call_next(request)
+    except Exception:
+        response = error_response(request, "internal_error", "Internal server error", 500)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-Request-ID"] = request_id
+    if settings.app_environment == "production":
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    tenant_id = getattr(request.state, "tenant_id", None)
+    user_id = getattr(request.state, "user_id", None)
+    print(
+        "request",
+        {
+            "request_id": request_id,
+            "method": request.method,
+            "path": request.url.path,
+            "tenant_id": tenant_id,
+            "user_id": user_id,
+            "status": response.status_code,
+        },
+    )
+    return response
+
+
+def error_response(request: Request, code: str, message: str, status_code: int) -> JSONResponse:
+    request_id = getattr(request.state, "request_id", str(uuid4()))
+    return JSONResponse(
+        status_code=status_code,
+        content={"code": code, "message": message, "request_id": request_id},
+    )
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    code = str(exc.detail) if isinstance(exc.detail, str) else "http_error"
+    messages = {
+        "invalid_credentials": ("invalid_credentials", "Invalid credentials"),
+        "rate_limited": ("rate_limited", "Too many attempts"),
+        "Unauthorized": ("unauthorized", "Unauthorized"),
+        "Forbidden": ("forbidden", "Forbidden"),
+        "not_found": ("not_found", "Not found"),
+    }
+    code, message = messages.get(code, ("http_error", "Request failed"))
+    return error_response(request, code, message, exc.status_code)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    return error_response(request, "invalid_request", "Invalid request", 422)

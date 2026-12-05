@@ -22,6 +22,22 @@ Compose starts PostgreSQL 16, applies the Alembic migration, then starts the rel
 
 The credentials and secret in `.env.example` are local-development placeholders only. Do not use them outside a local demo.
 
+## Demo sign-in
+
+After seeding, the demo users use their registration number as username and `DEMO_PASSWORD` as password. Examples:
+
+- Tenant: `demo-a`
+- Username: `A-FIC-001`
+- Password: value of `DEMO_PASSWORD` (`demo-only-change-me` in `.env.example`)
+
+Sign in:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/v1/auth/login -ContentType application/json -Body '{"tenant_slug":"demo-a","username":"A-FIC-001","password":"demo-only-change-me"}'
+```
+
+Use the returned access token with `Authorization: Bearer <token>` to call `GET /api/v1/me`. Refresh uses `POST /api/v1/auth/refresh` with `{"refresh_token":"..."}`; logout uses `POST /api/v1/auth/logout` with the same body.
+
 ## Migrations and demo data
 
 Migrations are managed exclusively by Alembic. Compose upgrades the database at backend startup. To run migrations manually:
