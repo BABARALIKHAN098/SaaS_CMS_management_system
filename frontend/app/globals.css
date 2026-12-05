@@ -100,9 +100,21 @@ dd { margin: 4px 0 0; overflow-wrap: anywhere; }
 .empty-state { text-align: center; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 .topbar a:focus-visible, .pagination button:focus-visible, .list-toolbar select:focus-visible, .date-filters input:focus-visible, .date-filters button:focus-visible { outline: 3px solid #38bdf8; outline-offset: 2px; }
+.makeup-section ul { list-style: none; padding: 0; }
+.makeup-section li { display: grid; gap: 4px; }
+.class-list { display: grid; gap: 12px; }
+.class-entry { background: white; border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+.class-entry h2 { margin: 0 0 6px; font-size: 16px; }
+.class-entry p { margin: 4px 0; }
+.timezone-note { color: var(--muted); font-size: 12px; }
+.week-timetable { display: grid; grid-template-columns: repeat(7, minmax(130px, 1fr)); gap: 10px; overflow-x: auto; }
+.week-day { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+.week-day h2 { font-size: 14px; margin: 0 0 8px; }
+.week-day .class-entry { margin-bottom: 8px; padding: 10px; }
 @keyframes pulse { to { background-position: -200% 0; } }
 
 @media (max-width: 640px) {
+  .week-timetable { grid-template-columns: 1fr; overflow-x: visible; }
   .topbar { padding: 0 12px; }
   .topnav { display: none; }
   .page-content { padding: 16px 12px; }

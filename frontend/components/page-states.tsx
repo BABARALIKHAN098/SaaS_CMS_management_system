@@ -5,8 +5,8 @@ import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { LoadingSkeleton } from "./dashboard-panels";
 
-export function LoadingState() {
-  return <section className="panel" aria-label="Loading content"><LoadingSkeleton /></section>;
+export function LoadingState({ label = "Loading content" }: { label?: string }) {
+  return <section className="panel" aria-label={label}><LoadingSkeleton /></section>;
 }
 
 export function EmptyState({ children }: { children: ReactNode }) {

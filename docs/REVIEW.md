@@ -1,0 +1,79 @@
+# Review Document: Student Portal (Campus Management SaaS)
+
+This is the living review record for the project. After every spec, one review entry is added at the end. When the coding agent is unsure what was decided, what is allowed, or what the standard is, it must read this document first.
+
+## 1. Standing rules for every spec
+
+- Branch rule: before writing any code, make sure main is clean and up to date, then create a new branch for that spec, named like spec-04-frontend-foundation. All commits go on that branch only. Never commit directly to main.
+- Finishing rule: when every task is done and CI is green, open a pull request into main. Merge only after CI passes on the pull request. Then confirm main and origin/main point to the same commit and the working tree is clean.
+- One commit per task, each with a clear message and passing tests.
+- Tests first for every security rule. Isolation tests are written before the endpoint code.
+- Scope rule: do only what the spec asks. If something is ambiguous, choose the simplest and safest option, record it in DECISIONS.md, and continue.
+- Security rules: the tenant and the student always come from the verified token, never from the URL, body, query string or a client header. Another user's record returns 404, never 403. No secrets in git. No tokens or personal data in logs.
+- Data rule: all demo data is fictional. No real names, photos or university branding.
+- Report rule: every spec ends with a report covering what was built, what the agent decided itself, what was not finished, the exact commands to run it, any required proof, and the commit hash. Then the agent waits for the next spec.
+
+## 2. Fixed decisions
+
+- Architecture: modular monolith. Backend: Python, FastAPI, SQLAlchemy 2, Alembic. Database: PostgreSQL 16. Frontend: Next.js, React, TypeScript strict mode.
+- Multi-tenancy: shared database and schema, with tenant_id on every tenant-owned table.
+- Tokens: access token for 15 minutes, kept in memory only on the frontend. Refresh token for 7 days, stored hashed in the database, rotating on use, held in an HttpOnly cookie.
+- Attendance rule: late counts as present. Leave is excluded from both numerator and denominator. A course with no countable classes shows a null percentage and is never at risk. Exactly at the threshold is not at risk.
+- Usernames are registration numbers, unique per tenant.
+- The login page uses a public branding endpoint. The protected theme endpoint is used after sign-in.
+
+## 3. Review log
+
+### Spec 01: Project skeleton and foundations
+
+- Status: finished, according to the user. Details to be filled in from the agent's report.
+- Branch and commit: to be added.
+- Decisions the agent made itself: to be added.
+- Open issues: to be added.
+
+### Spec 02: Authentication and tenant security
+
+- Status: finished and committed locally. At the time of the Spec 03 planning, main was two commits ahead of origin/main, so the merge was not confirmed.
+- Open issues: push and merge confirmation. Frontend dependency-upgrade changes were uncommitted and had to be committed separately first.
+- Decisions the agent made itself: to be added.
+
+### Spec 03: Student data endpoints and dashboard
+
+- Status: plan approved. Implementation not yet started at the time of this entry.
+- Review result: the revised plan was approved. It covers test-first work for every route, the query counter on the dashboard, PostgreSQL timing against the 500 millisecond target, EXPLAIN output, and both mutation proofs, one with the tenant filter removed and one with the student ownership check removed.
+- Credit: the agent honestly reported that the prerequisites were not yet resolved, instead of claiming they were.
+- Evidence still required in the final report: query count output, timing, both mutation failures and restorations, EXPLAIN output, and the CI result on the final commit.
+- Open issue: the theme endpoint needs a student token, so the login page needs the public branding endpoint, which is specified in Spec 04.
+
+### Spec 04: Frontend foundation, login and dashboard
+
+- Status: spec written. Not yet sent to the agent.
+- Scope: typed API client, public branding endpoint, auth provider, theme and page shell, login page, dashboard, responsiveness and accessibility, one Playwright end-to-end test.
+- Branch: spec-04-frontend-foundation.
+- Out of scope: courses, attendance and profile pages, which come in Spec 05.
+- Points to check when the agent's plan comes back: the access token never touches storage, the refresh token is in an HttpOnly cookie set by Next.js route handlers, every dashboard panel handles loading, empty, error and session expired states, and the null percentage shows a dash, not zero.
+
+## 4. Template for the next review entry
+
+Copy this block for each new spec.
+
+### Spec NN: Title
+
+- Status:
+- Branch and pull request:
+- What was reviewed: the plan, the code, or the final report.
+- Result: approved, approved with changes, or rejected, with the reason.
+- Decisions the agent made itself:
+- Open issues and follow-ups:
+- Commit hash:
+
+### Spec 06: Class Timetable and Exam Datesheet
+
+- Status: implementation complete on the feature branch.
+- Branch and pull request: `spec-06-timetable-datesheet`; PR link to be added after push and CI.
+- What was reviewed: implementation plan, migration, seed data, routes, repositories, frontend, isolation suite, and final evidence.
+- Result: implementation pending final CI and merge confirmation.
+- Evidence checked: SQLite constraint and backend suites; PostgreSQL CI service and source-of-truth constraint test are configured. Final response times, EXPLAIN, mutation proofs, Playwright and accessibility evidence are reported after execution.
+- Decisions the agent made itself: timetable events belong to course offerings rather than individual dated enrollments; tenant-local wall-clock times use `TIME`; cancelled makeup classes remain visible.
+- Open issues and follow-ups: push the branch, open/merge the PR only after CI passes, and confirm clean `main`/`origin/main`.
+- Commit hash: to be added after final implementation commits.

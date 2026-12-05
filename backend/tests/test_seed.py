@@ -12,6 +12,7 @@ from app.attendance.models import AttendanceRecord
 from app.auth.models import User
 from app.scripts.seed import seed_demo_data
 from app.tenants.models import Tenant
+from app.timetable.models import ClassSession, Exam, MakeupClass
 
 
 def row_counts(session, tenant_id):
@@ -23,6 +24,9 @@ def row_counts(session, tenant_id):
         Student,
         User,
         Enrollment,
+        ClassSession,
+        MakeupClass,
+        Exam,
         AttendanceRecord,
     )
     return {
@@ -50,12 +54,13 @@ def test_seed_rebuilds_expected_rows_for_both_tenants(db_session):
         "users": 10,
         "enrollments": 55,
         "attendance_records": 1100,
+        "class_sessions": 19,
+        "makeup_classes": 4,
+        "exams": 14,
     }
     assert counts == {"demo-a": expected, "demo-b": expected}
     for tenant in tenants:
-        students = db_session.scalars(
-            select(Student).where(Student.tenant_id == tenant.id)
-        ).all()
+        students = db_session.scalars(select(Student).where(Student.tenant_id == tenant.id)).all()
         below_minimum = 0
         for student in students:
             enrollments = db_session.scalars(

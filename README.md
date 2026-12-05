@@ -45,6 +45,10 @@ Use the returned access token with `Authorization: Bearer <token>` to call the s
 - `GET /api/v1/me/attendance/{enrollment_id}` — own attendance records; optionally filter with `from_date`, `to_date`, `page`, and `page_size`
 - `GET /api/v1/me/theme` — public theme for the signed-in student's university
 - `GET /api/v1/me/dashboard` — summary and at-risk courses for the home screen
+- `GET /api/v1/me/timetable/week` — weekly classes for the signed-in student's enrolled current-term courses
+- `GET /api/v1/me/timetable/day?date=YYYY-MM-DD` — regular and makeup classes for one tenant-timezone date
+- `GET /api/v1/me/timetable/makeup?page=1&page_size=20` — upcoming scheduled makeup classes
+- `GET /api/v1/me/exams?exam_type=mid_term` — current-term exam datesheet, optionally filtered by mid_term or final_term
 
 Example PowerShell calls:
 

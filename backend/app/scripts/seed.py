@@ -11,6 +11,7 @@ from app.attendance.models import AttendanceRecord
 from app.auth.models import AuditLog, RefreshToken, User
 from app.core.config import settings
 from app.tenants.models import Tenant
+from app.timetable.models import ClassSession, Exam, MakeupClass
 
 COURSE_CODES = ("FIC101", "FIC102", "FIC201", "FIC202", "FIC301", "FIC302", "FIC401", "FIC402")
 TENANTS = (
@@ -28,6 +29,12 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
     hasher = PasswordHasher()
     with Session(engine) as session, session.begin():
         for model in (
+            Exam,
+            MakeupClass,
+            ClassSession,
+            Exam,
+            MakeupClass,
+            ClassSession,
             AttendanceRecord,
             RefreshToken,
             AuditLog,
@@ -117,6 +124,81 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
                 session.add(offering)
             session.flush()
 
+            for index, offering in enumerate(offerings):
+                schedules = (
+                    ((index + 0) % 5, time(9, 0), time(10, 30)),
+                    (((index + 2) % 5) + 2, time(11, 0), time(12, 30)),
+                )
+                if index % 3 == 0:
+                    schedules = schedules + ((((index + 4) % 7), time(14, 0), time(15, 30)),)
+                for session_index, (weekday, start_time, end_time) in enumerate(schedules):
+                    session.add(
+                        ClassSession(
+                            id=stable_id(slug, "class_session", f"{offering.id}:{session_index}"),
+                            tenant_id=tenant_id,
+                            course_offering_id=offering.id,
+                            weekday=weekday,
+                            start_time=start_time,
+                            end_time=end_time,
+                            room=f"Demo Room {index + 1:02d}",
+                        )
+                    )
+                mid_date = today + timedelta(days=21 + index)
+                session.add(
+                    Exam(
+                        id=stable_id(slug, "exam", f"{offering.id}:mid_term"),
+                        tenant_id=tenant_id,
+                        course_offering_id=offering.id,
+                        exam_type="mid_term",
+                        exam_date=mid_date,
+                        start_time=time(9, 0),
+                        end_time=time(11, 0),
+                        room=f"Exam Hall {index + 1:02d}",
+                    )
+                )
+                if index < 6:
+                    session.add(
+                        Exam(
+                            id=stable_id(slug, "exam", f"{offering.id}:final_term"),
+                            tenant_id=tenant_id,
+                            course_offering_id=offering.id,
+                            exam_type="final_term",
+                            exam_date=today + timedelta(days=70 + index),
+                            start_time=time(13, 0),
+                            end_time=time(15, 0),
+                            room=f"Exam Hall {index + 1:02d}",
+                        )
+                    )
+
+            for index, offering in enumerate(offerings[:3]):
+                session.add(
+                    MakeupClass(
+                        id=stable_id(slug, "makeup", f"{offering.id}:{index}"),
+                        tenant_id=tenant_id,
+                        course_offering_id=offering.id,
+                        class_date=today + timedelta(days=7 + index * 3),
+                        start_time=time(15 + index, 0),
+                        end_time=time(16 + index, 30),
+                        room=f"Makeup Room {index + 1}",
+                        reason="Fictional rescheduled class",
+                        status="scheduled",
+                    )
+                )
+            cancelled_offering = offerings[3]
+            session.add(
+                MakeupClass(
+                    id=stable_id(slug, "makeup", f"{cancelled_offering.id}:cancelled"),
+                    tenant_id=tenant_id,
+                    course_offering_id=cancelled_offering.id,
+                    class_date=today + timedelta(days=12),
+                    start_time=time(16, 0),
+                    end_time=time(17, 30),
+                    room="Makeup Room 4",
+                    reason="Fictional cancelled session",
+                    status="cancelled",
+                )
+            )
+
             for student_index in range(10):
                 registration = f"{short_code}-FIC-{student_index + 1:03d}"
                 user = User(
@@ -145,9 +227,7 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
 
                 enrollment_count = 5 + student_index % 2
                 for course_index, offering in enumerate(offerings[:enrollment_count]):
-                    enrollment_id = stable_id(
-                        slug, "enrollment", f"{registration}:{offering.id}"
-                    )
+                    enrollment_id = stable_id(slug, "enrollment", f"{registration}:{offering.id}")
                     enrollment = Enrollment(
                         id=enrollment_id,
                         tenant_id=tenant_id,

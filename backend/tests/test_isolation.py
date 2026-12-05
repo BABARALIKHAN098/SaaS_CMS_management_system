@@ -19,13 +19,15 @@ PROTECTED_ROUTES = (
     "/api/v1/me/attendance/{id}",
     "/api/v1/me/theme",
     "/api/v1/me/dashboard",
+    "/api/v1/me/timetable/week",
+    "/api/v1/me/timetable/day",
+    "/api/v1/me/timetable/makeup",
+    "/api/v1/me/exams",
 )
 
 
 def test_tenant_repository_rejects_real_cross_tenant_and_cross_student_ids(db_session):
-    tenant_a, tenant_b, _, _, _, student_a, student_a2, student_b = (
-        seed_auth_fixture(db_session)
-    )
+    tenant_a, tenant_b, _, _, _, student_a, student_a2, student_b = seed_auth_fixture(db_session)
 
     tenant_a_repository = BaseRepository(db_session, tenant_a.id, Student)
     assert tenant_a_repository.get_by_id(student_a.id) is not None
@@ -43,15 +45,9 @@ def test_reusable_protected_route_suite_prevents_cross_tenant_and_cross_student(
     token_b = student_portal["token_b"]
     for route in PROTECTED_ROUTES:
         if "{id}" in route:
-            path_a = route.replace(
-                "{id}", str(student_portal["enrollments"]["a1-enrolled"].id)
-            )
-            path_a2 = route.replace(
-                "{id}", str(student_portal["enrollments"]["a2-owned"].id)
-            )
-            path_b = route.replace(
-                "{id}", str(student_portal["enrollments"]["b1-owned"].id)
-            )
+            path_a = route.replace("{id}", str(student_portal["enrollments"]["a1-enrolled"].id))
+            path_a2 = route.replace("{id}", str(student_portal["enrollments"]["a2-owned"].id))
+            path_b = route.replace("{id}", str(student_portal["enrollments"]["b1-owned"].id))
         else:
             path_a = path_a2 = path_b = route
         response_a = client.get(path_a, headers=auth_headers(token_a))
@@ -69,17 +65,12 @@ def test_reusable_protected_route_suite_prevents_cross_tenant_and_cross_student(
             assert str(student_portal["enrollments"]["b1-owned"].id) not in enrollment_ids
             assert response_a.json()["items"]
         elif route == "/api/v1/me/enrollments/{id}":
-            assert response_a.json()["id"] == str(
-                student_portal["enrollments"]["a1-enrolled"].id
-            )
-            assert response_a2.json()["id"] == str(
-                student_portal["enrollments"]["a2-owned"].id
-            )
+            assert response_a.json()["id"] == str(student_portal["enrollments"]["a1-enrolled"].id)
+            assert response_a2.json()["id"] == str(student_portal["enrollments"]["a2-owned"].id)
             assert response_b.json()["id"] == str(student_portal["enrollments"]["b1-owned"].id)
         elif route == "/api/v1/me/attendance":
             assert all(
-                item["course_offering_id"]
-                != str(student_portal["offerings"][("B", 1)].id)
+                item["course_offering_id"] != str(student_portal["offerings"][("B", 1)].id)
                 for item in response_a.json()["items"]
             )
         elif route == "/api/v1/me/attendance/{id}":
@@ -130,9 +121,9 @@ def test_context_rejects_missing_malformed_expired_deleted_inactive_and_suspende
         secret="replace-this-local-development-secret",
         expires_delta=timedelta(seconds=-1),
     )
-    assert client.get(
-        "/api/v1/me", headers={"Authorization": f"Bearer {expired}"}
-    ).status_code == 401
+    assert (
+        client.get("/api/v1/me", headers={"Authorization": f"Bearer {expired}"}).status_code == 401
+    )
 
     deleted_claim = create_access_token(
         user_id=uuid4(),
@@ -140,24 +131,31 @@ def test_context_rejects_missing_malformed_expired_deleted_inactive_and_suspende
         role="student",
         secret="replace-this-local-development-secret",
     )
-    assert client.get(
-        "/api/v1/me", headers={"Authorization": f"Bearer {deleted_claim}"}
-    ).status_code == 401
+    assert (
+        client.get("/api/v1/me", headers={"Authorization": f"Bearer {deleted_claim}"}).status_code
+        == 401
+    )
 
     user_a.is_active = False
     db_session.commit()
-    assert client.get(
-        "/api/v1/me",
-        headers={"Authorization": f"Bearer {login_a['access_token']}"},
-    ).status_code == 401
+    assert (
+        client.get(
+            "/api/v1/me",
+            headers={"Authorization": f"Bearer {login_a['access_token']}"},
+        ).status_code
+        == 401
+    )
 
     user_a.is_active = True
     tenant_a.status = "suspended"
     db_session.commit()
-    assert client.get(
-        "/api/v1/me",
-        headers={"Authorization": f"Bearer {login_a['access_token']}"},
-    ).status_code == 401
+    assert (
+        client.get(
+            "/api/v1/me",
+            headers={"Authorization": f"Bearer {login_a['access_token']}"},
+        ).status_code
+        == 401
+    )
 
 
 def test_edited_tenant_claim_is_rejected(db_session):
@@ -183,30 +181,30 @@ def test_refresh_rejects_expired_suspended_and_inactive(db_session):
     refresh_token = login_response.json()["refresh_token"]
 
     stored_model = db_session.scalar(
-        select(RefreshToken).where(
-            RefreshToken.token_hash == hash_refresh_token(refresh_token)
-        )
+        select(RefreshToken).where(RefreshToken.token_hash == hash_refresh_token(refresh_token))
     )
     assert stored_model is not None
 
     stored_model.expires_at = datetime.now(UTC).replace(tzinfo=None) - timedelta(seconds=1)
     db_session.commit()
-    assert client.post(
-        "/api/v1/auth/refresh", json={"refresh_token": refresh_token}
-    ).status_code == 401
+    assert (
+        client.post("/api/v1/auth/refresh", json={"refresh_token": refresh_token}).status_code
+        == 401
+    )
     stored_model.expires_at = datetime.now(UTC).replace(tzinfo=None) + timedelta(days=1)
     db_session.commit()
 
     tenant_a.status = "suspended"
     db_session.commit()
-    assert client.post(
-        "/api/v1/auth/refresh", json={"refresh_token": refresh_token}
-    ).status_code == 401
+    assert (
+        client.post("/api/v1/auth/refresh", json={"refresh_token": refresh_token}).status_code
+        == 401
+    )
 
     tenant_a.status = "active"
     user_a.is_active = False
     db_session.commit()
-    assert client.post(
-        "/api/v1/auth/refresh", json={"refresh_token": refresh_token}
-    ).status_code == 401
-
+    assert (
+        client.post("/api/v1/auth/refresh", json={"refresh_token": refresh_token}).status_code
+        == 401
+    )

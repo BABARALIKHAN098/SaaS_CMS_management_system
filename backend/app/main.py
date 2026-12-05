@@ -13,15 +13,14 @@ from app.attendance.router import router as attendance_router
 from app.auth.router import router as auth_router
 from app.core.config import settings
 from app.tenants.router import router as tenants_router
+from app.timetable.router import router as timetable_router
 
 logger = logging.getLogger(__name__)
 app = FastAPI(title="Student Portal API", version=settings.app_version)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        origin.strip()
-        for origin in settings.allowed_origins.split(",")
-        if origin.strip()
+        origin.strip() for origin in settings.allowed_origins.split(",") if origin.strip()
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -32,6 +31,7 @@ app.include_router(auth_router, prefix="/api/v1")
 app.include_router(academics_router, prefix="/api/v1")
 app.include_router(attendance_router, prefix="/api/v1")
 app.include_router(tenants_router, prefix="/api/v1")
+app.include_router(timetable_router, prefix="/api/v1")
 
 
 @app.middleware("http")
@@ -45,9 +45,7 @@ async def request_security(request: Request, call_next):
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["X-Request-ID"] = request_id
         if settings.app_environment == "production":
-            response.headers["Strict-Transport-Security"] = (
-                "max-age=31536000; includeSubDomains"
-            )
+            response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         return response
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"

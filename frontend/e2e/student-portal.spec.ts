@@ -73,6 +73,33 @@ test("demo-a student completes the courses, attendance, and profile journey", as
   await expect(page).toHaveURL(/\/login(?:\?.*)?$/);
 });
 
+test("demo-a uses timetable and exams without demo-b values", async ({ page }) => {
+  await signInAsDemoA(page);
+  await page.getByRole("link", { name: "Class Timetable" }).click();
+  await expect(page).toHaveURL(/\/timetable$/);
+  await expect(page.getByRole("heading", { name: "Class Timetable" })).toBeVisible();
+  await expectAccessible(page, "class timetable");
+  await page.getByLabel("View", { exact: true }).selectOption("week");
+  await expect(page.getByRole("heading", { name: "Monday" })).toBeVisible();
+  await page.getByLabel("View", { exact: true }).selectOption("day");
+  await expect(page.getByText(/Makeup/).first()).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("Demo University B");
+
+  await page.getByRole("link", { name: "Exams" }).click();
+  await expect(page).toHaveURL(/\/exams$/);
+  await expect(page.getByRole("heading", { name: "Exam Datesheet" })).toBeVisible();
+  await page.getByLabel("Exam type").selectOption("mid_term");
+  await expect(page.locator(".responsive-table")).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("Demo University B");
+  await expectAccessible(page, "exam datesheet");
+
+  await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Home" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.getByRole("button", { name: "Account" }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login(?:\?.*)?$/);
+});
+
 test("return-after-login returns to the requested internal path", async ({ page }) => {
   await page.goto("/courses");
   await expect(page).toHaveURL(/\/login\?returnTo=/);
