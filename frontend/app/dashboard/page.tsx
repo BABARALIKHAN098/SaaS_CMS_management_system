@@ -1,0 +1,83 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { PageShell } from "../../components/page-shell";
+import { AttendancePanel, AtRiskPanel, CoursesPanel, LoadingSkeleton } from "../../components/dashboard-panels";
+import { useAuth } from "../../components/providers";
+import { getDashboard } from "../../lib/api/client";
+import type { Dashboard } from "../../lib/api/generated";
+
+type PanelStatus = "loading" | "success" | "error";
+
+export default function DashboardPage() {
+  const auth = useAuth();
+  const [data, setData] = useState<Dashboard | null>(null);
+  const [status, setStatus] = useState<PanelStatus>("loading");
+
+  const load = useCallback(async () => {
+    setStatus("loading");
+    try {
+      setData(await getDashboard());
+      setStatus("success");
+    } catch (cause) {
+      if (cause instanceof Error && "code" in cause && String((cause as Error & { code: string }).code) === "Unauthorized") {
+        auth.clearSessionExpired();
+      }
+      setStatus("error");
+    }
+  }, [auth]);
+
+  useEffect(() => {
+    if (auth.status !== "signed-in") return;
+    let active = true;
+    getDashboard()
+      .then((dashboard) => {
+        if (active) {
+          setData(dashboard);
+          setStatus("success");
+        }
+      })
+      .catch(() => {
+        if (active) setStatus("error");
+      });
+    return () => { active = false; };
+  }, [auth.status]);
+
+  if (auth.status !== "signed-in") return <main className="page-content"><LoadingSkeleton /></main>;
+
+  const tiles = [
+    ["Enrolled Courses", "/placeholder/courses", true],
+    ["My Attendance", "/placeholder/attendance", true],
+    ["Profile", "#", false],
+    ["Notifications", "#", false],
+  ] as const;
+
+  return (
+    <PageShell>
+      <header className="student-header">
+        <div className="avatar" aria-hidden="true">{data?.full_name?.charAt(0) ?? "S"}</div>
+        <div>
+          <p className="eyebrow">Student dashboard</p>
+          <h1>{data?.full_name ?? "Loading student..."}</h1>
+          <p>{data?.registration_number ?? ""}{data?.current_term_name ? ` · ${data.current_term_name}` : ""}</p>
+        </div>
+      </header>
+
+      <section className="tile-grid" aria-label="Campus modules">
+        {tiles.map(([label, href, enabled]) => (
+          <a key={label} className={`module-tile ${enabled ? "" : "disabled"}`} href={enabled ? href : undefined} aria-disabled={!enabled}>
+            <span className="tile-icon" aria-hidden="true">□</span>
+            <strong>{label}</strong>
+            {!enabled && <small>Coming soon</small>}
+          </a>
+        ))}
+      </section>
+
+      <section className="panel-grid">
+        <AttendancePanel data={data} status={status} onRetry={load} />
+        <CoursesPanel data={data} status={status} onRetry={load} />
+        <AtRiskPanel data={data} status={status} onRetry={load} />
+      </section>
+    </PageShell>
+  );
+}
