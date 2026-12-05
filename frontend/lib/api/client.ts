@@ -52,6 +52,9 @@ async function backendRequest<T>(path: string, init: RequestInit = {}): Promise<
       response = await makeRequest();
     } catch {
       setAccessToken(null);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("session-expired"));
+      }
     }
   }
   return parseResponse<T>(response);

@@ -52,6 +52,16 @@ export function AppProviders({ children }: { children: ReactNode }) {
   }, [theme.primary_color]);
 
   useEffect(() => {
+    function onSessionExpired() {
+      setSessionExpired(true);
+      setStatus("signed-out");
+      router.replace("/login");
+    }
+    window.addEventListener("session-expired", onSessionExpired);
+    return () => window.removeEventListener("session-expired", onSessionExpired);
+  }, [router]);
+
+  useEffect(() => {
     let active = true;
     getPublicBranding(slug).then((branding) => {
       if (active) setTheme(branding);

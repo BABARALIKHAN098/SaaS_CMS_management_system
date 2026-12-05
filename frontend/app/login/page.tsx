@@ -37,6 +37,9 @@ export default function LoginPage() {
 
   const style = {
     "--theme": theme?.primary_color ?? "#2563EB",
+    backgroundImage: theme?.login_background_url
+      ? `linear-gradient(rgba(15,23,42,.72), rgba(15,23,42,.72)), url("${theme.login_background_url}")`
+      : undefined,
   } as CSSProperties;
 
   return (

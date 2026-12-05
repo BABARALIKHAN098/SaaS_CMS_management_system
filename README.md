@@ -58,6 +58,22 @@ Invoke-RestMethod -Uri http://localhost:8000/api/v1/me/dashboard -Headers $heade
 
 Refresh uses `POST /api/v1/auth/refresh` with `{"refresh_token":"..."}`; logout uses `POST /api/v1/auth/logout` with the same body. Interactive API documentation is available at <http://localhost:8000/docs>.
 
+## Demo frontend tenants
+
+Start the stack with `docker compose up --build`, then open:
+
+- Demo University A: <http://demo-a.localhost:3000/login>
+- Demo University B: <http://demo-b.localhost:3000/login>
+
+Demo login credentials:
+
+| Tenant | Username | Password |
+| --- | --- | --- |
+| demo-a | `A-FIC-001` | `demo-only-change-me` |
+| demo-b | `B-FIC-001` | `demo-only-change-me` |
+
+If subdomain resolution is unavailable, set `NEXT_PUBLIC_TENANT_SLUG=demo-a` or `NEXT_PUBLIC_TENANT_SLUG=demo-b` in the frontend environment and open <http://localhost:3000/login>.
+
 ## Migrations and demo data
 
 Migrations are managed exclusively by Alembic. Compose upgrades the database at backend startup. To run migrations manually:
