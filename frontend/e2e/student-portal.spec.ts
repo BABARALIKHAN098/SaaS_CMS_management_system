@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 
 test("demo-a login, refresh, and sign out", async ({ page }) => {
   await page.goto("/login");
-  await page.getByLabel("Username").fill("A-FIC-001");
+  await page.getByRole("textbox", { name: "Username", exact: true }).fill("A-FIC-001");
   await page.getByLabel("Password").fill("demo-only-change-me");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
