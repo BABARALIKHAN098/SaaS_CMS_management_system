@@ -12,6 +12,7 @@ from app.api import router as api_router
 from app.attendance.router import router as attendance_router
 from app.auth.router import router as auth_router
 from app.core.config import settings
+from app.tenants.router import router as tenants_router
 
 logger = logging.getLogger(__name__)
 app = FastAPI(title="Student Portal API", version=settings.app_version)
@@ -30,6 +31,7 @@ app.include_router(api_router, prefix="/api/v1")
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(academics_router, prefix="/api/v1")
 app.include_router(attendance_router, prefix="/api/v1")
+app.include_router(tenants_router, prefix="/api/v1")
 
 
 @app.middleware("http")
