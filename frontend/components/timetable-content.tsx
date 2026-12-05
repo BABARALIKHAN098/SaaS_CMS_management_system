@@ -9,7 +9,7 @@ export function ClassEntry({ item, timezone }: { item: WeekTimetableItem | Timet
   const cancelled = "status" in item && item.status === "cancelled";
   return (
     <article className="class-entry">
-      <h3>{item.course_code} · {item.course_title}</h3>
+      <h2>{item.course_code} · {item.course_title}</h2>
       <p>{item.instructor_name}</p>
       <p>{item.start_time}–{item.end_time} · {item.room ?? "Room not assigned"}</p>
       {makeup && <p><strong>Makeup</strong>{cancelled ? " · " : ""}{cancelled && <strong>Cancelled</strong>}</p>}
