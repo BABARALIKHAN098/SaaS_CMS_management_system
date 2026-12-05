@@ -4,7 +4,7 @@ import type { Dashboard } from "../lib/api/generated";
 import Link from "next/link";
 
 export function LoadingSkeleton() {
-  return <div className="skeleton" aria-label="Loading" />;
+  return <div className="skeleton" role="status" aria-label="Loading" />;
 }
 
 export function ProgressBar({ value, label }: { value: number | null; label: string }) {

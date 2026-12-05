@@ -32,24 +32,27 @@ export default function AttendanceDetailPage() {
   return (
     <PageShell>
       <BackLink href="/attendance">Back to attendance</BackLink>
-      <header className="page-heading"><p className="eyebrow">Course records</p><h1>Attendance details</h1></header>
-      <DateRangeFilter onApply={(from, to) => {
-        resource.beginLoading();
-        setPage(1);
-        setFromDate(from);
-        setToDate(to);
-      }} />
-      {resource.status === "loading" && <LoadingState />}
-      {resource.status === "error" && <ErrorState onRetry={resource.retry} />}
-      {resource.status === "not-found" && <NotFoundState />}
-      {resource.status === "empty" && <EmptyState>No attendance records match these dates.</EmptyState>}
-      {resource.status === "success" && resource.data && (
+      {resource.status === "not-found" ? <NotFoundState /> : (
         <>
-          <AttendanceRecordCollection items={resource.data.items} timezone={timezone} />
-          <Pagination page={page} pageSize={pageSize} total={resource.data.total} onPageChange={(nextPage) => {
+          <header className="page-heading"><p className="eyebrow">Course records</p><h1>Attendance details</h1></header>
+          <DateRangeFilter onApply={(from, to) => {
             resource.beginLoading();
-            setPage(nextPage);
+            setPage(1);
+            setFromDate(from);
+            setToDate(to);
           }} />
+          {resource.status === "loading" && <LoadingState />}
+          {resource.status === "error" && <ErrorState onRetry={resource.retry} />}
+          {resource.status === "empty" && <EmptyState>No attendance records match these dates.</EmptyState>}
+          {resource.status === "success" && resource.data && (
+            <>
+              <AttendanceRecordCollection items={resource.data.items} timezone={timezone} />
+              <Pagination page={page} pageSize={pageSize} total={resource.data.total} onPageChange={(nextPage) => {
+                resource.beginLoading();
+                setPage(nextPage);
+              }} />
+            </>
+          )}
         </>
       )}
     </PageShell>
