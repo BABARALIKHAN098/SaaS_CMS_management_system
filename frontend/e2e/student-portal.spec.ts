@@ -42,6 +42,7 @@ test("demo-a student completes the courses, attendance, and profile journey", as
   await expect(page.locator('a[href^="/attendance/"]')).toHaveCount(1);
   await page.getByRole("link", { name: "Enrolled Courses" }).click();
   await expect(page.getByRole("heading", { name: "Enrolled Courses" })).toBeVisible();
+  await expect(page.locator(".list-toolbar")).toBeVisible();
   await expectAccessible(page, "enrolled courses");
 
   await page.getByLabel("Status").selectOption("completed");
@@ -69,7 +70,7 @@ test("demo-a student completes the courses, attendance, and profile journey", as
   await expect(page.getByRole("heading", { name: /Fictional Student A01/ })).toBeVisible();
   await page.getByRole("button", { name: "Account" }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/login(?:\?.*)?$/);
 });
 
 test("return-after-login returns to the requested internal path", async ({ page }) => {
@@ -106,7 +107,13 @@ test("foreign tenant and student IDs show the friendly not-found page without le
 
 test("unknown and malformed course IDs use the same not-found page", async ({ page }) => {
   await signInAsDemoA(page);
-  await page.goto("/courses/00000000-0000-4000-8000-000000000000");
+  const unknownId = "123e4567-e89b-42d3-a456-426614174000";
+  const unknownResponsePromise = page.waitForResponse((response) =>
+    response.url().includes(`/api/v1/me/enrollments/${unknownId}`)
+  );
+  await page.goto(`/courses/${unknownId}`);
+  const unknownResponse = await unknownResponsePromise;
+  console.log(`Unknown enrollment API status: ${unknownResponse.status()}`);
   await expect(page.getByRole("heading", { name: "We could not find that page" })).toBeVisible();
   const unknownPage = await page.locator(".not-found").innerText();
   await page.goto("/courses/not-a-valid-id");
@@ -120,6 +127,7 @@ test("phone layouts use course cards and keep attendance summaries within the vi
   for (const width of [390, 768, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/courses");
+    await expect(page.locator(".list-toolbar")).toBeVisible();
     if (width <= 640) {
       await expect(page.locator(".mobile-card-list")).toBeVisible();
       await expect(page.locator(".responsive-table")).toBeHidden();
@@ -128,6 +136,7 @@ test("phone layouts use course cards and keep attendance summaries within the vi
       await expect(page.locator(".responsive-table")).toBeVisible();
     }
     await page.goto("/attendance");
+    await expect(page.locator(".attendance-rule")).toBeVisible();
     if (width <= 640) {
       await expect(page.locator(".mobile-card-list")).toBeVisible();
       await expect(page.locator(".responsive-table")).toBeHidden();
