@@ -25,6 +25,7 @@ class AttendanceSummaryPage(BaseModel):
     page: int
     page_size: int
     total: int
+    minimum_percent: int
 
 
 class AttendanceRecordItem(BaseModel):

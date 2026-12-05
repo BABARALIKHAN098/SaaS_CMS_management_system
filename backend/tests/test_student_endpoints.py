@@ -273,6 +273,8 @@ def test_attendance_summary_counts_leave_late_threshold_and_no_classes(student_p
     response = client.get("/api/v1/me/attendance", headers=headers(student_portal["token_a"]))
 
     assert response.status_code == 200
+    assert response.json()["minimum_percent"] == 75
+    assert set(response.json()) == {"items", "page", "page_size", "total", "minimum_percent"}
     items = {item["course_code"]: item for item in response.json()["items"]}
     mixed = items["FIC001"]
     assert mixed["total_classes"] == 10

@@ -43,9 +43,18 @@ def get_attendance_summary(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
 ) -> AttendanceSummaryPage:
+    minimum_percent = TenantRepository(
+        db, context.tenant_id
+    ).get_attendance_minimum_percent()
     current_term = TermRepository(db, context.tenant_id).get_current()
     if current_term is None:
-        return AttendanceSummaryPage(items=[], page=page, page_size=page_size, total=0)
+        return AttendanceSummaryPage(
+            items=[],
+            page=page,
+            page_size=page_size,
+            total=0,
+            minimum_percent=minimum_percent,
+        )
 
     repository = AttendanceRepository(db, context.tenant_id)
     total = repository.count_student_summaries(
@@ -58,9 +67,6 @@ def get_attendance_summary(
         offset=(page - 1) * page_size,
         limit=page_size,
     )
-    minimum_percent = TenantRepository(
-        db, context.tenant_id
-    ).get_attendance_minimum_percent()
     items = []
     for row in rows:
         summary = calculate_attendance(
@@ -89,6 +95,7 @@ def get_attendance_summary(
         page=page,
         page_size=page_size,
         total=total,
+        minimum_percent=minimum_percent,
     )
 
 

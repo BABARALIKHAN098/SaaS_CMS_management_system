@@ -140,7 +140,7 @@ class StudentRepository(BaseRepository[Student]):
 
     def get_profile(self, student_id: UUID):
         return self.session.execute(
-            select(Student, Program, Term)
+            select(Student, Program, Term, Tenant.timezone)
             .join(
                 Program,
                 (Program.id == Student.program_id) & (Program.tenant_id == Student.tenant_id),
@@ -149,6 +149,7 @@ class StudentRepository(BaseRepository[Student]):
                 Term,
                 (Term.id == Student.current_term_id) & (Term.tenant_id == Student.tenant_id),
             )
+            .join(Tenant, Tenant.id == Student.tenant_id)
             .where(Student.tenant_id == self.tenant_id, Student.id == student_id)
         ).first()
 
