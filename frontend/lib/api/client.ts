@@ -13,6 +13,7 @@ import type {
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 let accessToken: string | null = null;
+let refreshInFlight: Promise<string> | null = null;
 
 export function setAccessToken(token: string | null) {
   accessToken = token;
@@ -148,11 +149,20 @@ export async function login(
 }
 
 export async function silentRefresh() {
-  const response = await fetch("/api/auth/refresh", { method: "POST" });
-  if (!response.ok) throw new Error("refresh_failed");
-  const data = await response.json() as { access_token: string };
-  setAccessToken(data.access_token);
-  return data.access_token;
+  if (!refreshInFlight) {
+    refreshInFlight = (async () => {
+      const response = await fetch("/api/auth/refresh", { method: "POST" });
+      if (!response.ok) throw new Error("refresh_failed");
+      const data = await response.json() as { access_token: string };
+      setAccessToken(data.access_token);
+      return data.access_token;
+    })();
+  }
+  try {
+    return await refreshInFlight;
+  } finally {
+    refreshInFlight = null;
+  }
 }
 
 export async function logout() {

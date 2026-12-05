@@ -88,14 +88,20 @@ test("foreign tenant and student IDs show the friendly not-found page without le
   const demoBEnrollments = await fetchEnrollments(request, "demo-b", "B-FIC-001");
   const demoAOtherStudentEnrollments = await fetchEnrollments(request, "demo-a", "A-FIC-002");
   const foreignRecords = [
-    { enrollment: demoBEnrollments[0], registration: "B-FIC-001", studentName: "Fictional Student B01" },
-    { enrollment: demoAOtherStudentEnrollments[0], registration: "A-FIC-002", studentName: "Fictional Student A02" },
+    { source: "other tenant", enrollment: demoBEnrollments[0], registration: "B-FIC-001", studentName: "Fictional Student B01" },
+    { source: "other student", enrollment: demoAOtherStudentEnrollments[0], registration: "A-FIC-002", studentName: "Fictional Student A02" },
   ];
 
-  for (const { enrollment, registration, studentName } of foreignRecords) {
+  for (const { source, enrollment, registration, studentName } of foreignRecords) {
     expect(enrollment.id).toBeTruthy();
     for (const route of ["courses", "attendance"]) {
+      const apiPath = route === "courses" ? "enrollments" : "attendance";
+      const responsePromise = page.waitForResponse((response) =>
+        response.url().includes(`/api/v1/me/${apiPath}/${enrollment.id}`)
+      );
       await page.goto(`/${route}/${enrollment.id}`);
+      const response = await responsePromise;
+      console.log(`Isolation ${source} ${route}: API ${response.status()}`);
       await expect(page.getByRole("heading", { name: "We could not find that page" })).toBeVisible();
       await expect(page.locator("body")).not.toContainText(registration);
       await expect(page.locator("body")).not.toContainText(studentName);
