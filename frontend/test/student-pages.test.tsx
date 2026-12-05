@@ -1,5 +1,5 @@
-import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DateRangeFilter } from "../components/date-range-filter";
 import { useResource } from "../components/use-resource";
 import { EmptyState, ErrorState, LoadingState, NotFoundState, SessionExpiredState } from "../components/page-states";
@@ -12,6 +12,10 @@ import {
   formatDate,
 } from "../components/student-content";
 import type { AttendanceSummaryItem, EnrollmentPage, MeProfile } from "../lib/api/generated";
+import { TimetableDayView, TimetableWeekView, MakeupSection } from "../components/timetable-content";
+import { ExamCollection } from "../components/exams-content";
+
+afterEach(cleanup);
 
 const enrollmentPage: EnrollmentPage = {
   items: [{
@@ -57,6 +61,55 @@ const profile: MeProfile = {
 };
 
 describe("student page content", () => {
+  it("renders day and week timetable views, makeup, cancelled, and empty states", () => {
+    const regular = {
+      course_code: "FIC101",
+      course_title: "Fictional Course",
+      instructor_name: "Fictional Instructor",
+      weekday: 0,
+      start_time: "09:00:00",
+      end_time: "10:00:00",
+      room: "Room 101",
+      course_offering_id: "offering-1",
+      type: "regular" as const,
+      status: null,
+    };
+    const makeup = { ...regular, type: "makeup" as const, status: "cancelled" as const };
+    const { rerender } = render(<TimetableDayView items={[regular, makeup]} timezone="UTC" />);
+    expect(screen.getAllByText("Makeup").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Cancelled").length).toBeGreaterThan(0);
+    rerender(<TimetableWeekView items={[regular]} timezone="UTC" />);
+    expect(screen.getByRole("heading", { name: "Monday" })).toBeInTheDocument();
+    rerender(<TimetableDayView items={[]} timezone="UTC" />);
+    expect(screen.getByText("No classes are scheduled for this day.")).toBeInTheDocument();
+  });
+
+  it("renders the makeup section and the exams table and cards", () => {
+    render(<MakeupSection items={[{
+      course_code: "FIC101",
+      course_title: "Fictional Course",
+      instructor_name: "Fictional Instructor",
+      class_date: "2026-12-10",
+      start_time: "10:00:00",
+      end_time: "11:00:00",
+      room: "Room 101",
+      reason: "Rescheduled",
+    }]} timezone="UTC" />);
+    expect(screen.getByRole("heading", { name: "Upcoming Makeup Classes" })).toBeInTheDocument();
+    expect(screen.getByText("Rescheduled")).toBeInTheDocument();
+
+    render(<ExamCollection items={[{
+      course_code: "FIC101",
+      course_title: "Fictional Course",
+      exam_type: "mid_term",
+      exam_date: "2026-12-20",
+      start_time: "09:00:00",
+      end_time: "11:00:00",
+      room: "Exam Hall",
+    }]} timezone="UTC" />);
+    expect(screen.getByRole("table", { name: "Exam datesheet" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Exam cards")).toHaveTextContent("FIC101");
+  });
   it("renders enrollment table, mobile cards, status filter, row link and pagination", () => {
     const changeStatus = vi.fn();
     const changePage = vi.fn();

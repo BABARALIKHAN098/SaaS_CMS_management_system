@@ -66,3 +66,14 @@ Copy this block for each new spec.
 - Decisions the agent made itself:
 - Open issues and follow-ups:
 - Commit hash:
+
+### Spec 06: Class Timetable and Exam Datesheet
+
+- Status: implementation complete on the feature branch.
+- Branch and pull request: `spec-06-timetable-datesheet`; PR link to be added after push and CI.
+- What was reviewed: implementation plan, migration, seed data, routes, repositories, frontend, isolation suite, and final evidence.
+- Result: implementation pending final CI and merge confirmation.
+- Evidence checked: SQLite constraint and backend suites; PostgreSQL CI service and source-of-truth constraint test are configured. Final response times, EXPLAIN, mutation proofs, Playwright and accessibility evidence are reported after execution.
+- Decisions the agent made itself: timetable events belong to course offerings rather than individual dated enrollments; tenant-local wall-clock times use `TIME`; cancelled makeup classes remain visible.
+- Open issues and follow-ups: push the branch, open/merge the PR only after CI passes, and confirm clean `main`/`origin/main`.
+- Commit hash: to be added after final implementation commits.

@@ -129,6 +129,70 @@ export async function getAttendanceRecords(
   );
 }
 
+export type WeekTimetableItem = {
+  course_code: string;
+  course_title: string;
+  instructor_name: string;
+  weekday: number;
+  start_time: string;
+  end_time: string;
+  room: string | null;
+  course_offering_id: string;
+};
+
+export type TimetableDayItem = WeekTimetableItem & {
+  type: "regular" | "makeup";
+  status: "scheduled" | "held" | "cancelled" | null;
+};
+
+export type MakeupClassItem = {
+  course_code: string;
+  course_title: string;
+  instructor_name: string;
+  class_date: string;
+  start_time: string;
+  end_time: string;
+  room: string | null;
+  reason: string | null;
+};
+
+export type ExamItem = {
+  course_code: string;
+  course_title: string;
+  exam_type: "mid_term" | "final_term";
+  exam_date: string;
+  start_time: string;
+  end_time: string;
+  room: string | null;
+};
+
+export type WeekTimetableResponse = { timezone: string; items: WeekTimetableItem[] };
+export type DayTimetableResponse = { timezone: string; date: string; items: TimetableDayItem[] };
+export type MakeupClassPage = { timezone: string; items: MakeupClassItem[]; page: number; page_size: number; total: number };
+export type ExamPage = { timezone: string; items: ExamItem[] };
+
+export function getTimetableWeek() {
+  return backendRequest<WeekTimetableResponse>("/api/v1/me/timetable/week");
+}
+
+export function getTimetableDay(date?: string) {
+  const query = date ? `?date=${encodeURIComponent(date)}` : "";
+  return backendRequest<DayTimetableResponse>(`/api/v1/me/timetable/day${query}`);
+}
+
+export function getMakeupClasses(params: { page: number; pageSize: number }) {
+  const query = new URLSearchParams({
+    page: String(params.page),
+    page_size: String(params.pageSize),
+  });
+  return backendRequest<MakeupClassPage>(`/api/v1/me/timetable/makeup?${query}`);
+}
+
+export function getExams(examType?: "mid_term" | "final_term") {
+  const query = examType ? `?exam_type=${encodeURIComponent(examType)}` : "";
+  return backendRequest<ExamPage>(`/api/v1/me/exams${query}`);
+}
+
 export async function login(
   tenantSlug: string,
   username: string,

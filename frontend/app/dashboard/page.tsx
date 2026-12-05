@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { PageShell } from "../../components/page-shell";
-import { AttendancePanel, AtRiskPanel, CoursesPanel, LoadingSkeleton } from "../../components/dashboard-panels";
+import { AttendancePanel, AtRiskPanel, CoursesPanel, LoadingSkeleton, MakeupPanel } from "../../components/dashboard-panels";
 import { useAuth } from "../../components/providers";
-import { getDashboard } from "../../lib/api/client";
+import { getDashboard, getMakeupClasses } from "../../lib/api/client";
 import type { Dashboard } from "../../lib/api/generated";
+import type { MakeupClassPage } from "../../lib/api/client";
+import { useResource } from "../../components/use-resource";
 
 type PanelStatus = "loading" | "success" | "error";
 
@@ -13,6 +15,8 @@ export default function DashboardPage() {
   const auth = useAuth();
   const [data, setData] = useState<Dashboard | null>(null);
   const [status, setStatus] = useState<PanelStatus>("loading");
+  const makeupLoad = useCallback(() => getMakeupClasses({ page: 1, pageSize: 3 }), []);
+  const makeup = useResource(makeupLoad, (result: MakeupClassPage) => result.items.length === 0, false, auth.status === "signed-in");
 
   const load = useCallback(async () => {
     setStatus("loading");
@@ -49,6 +53,8 @@ export default function DashboardPage() {
     ["Enrolled Courses", "/courses", true],
     ["My Attendance", "/attendance", true],
     ["My Profile", "/profile", true],
+    ["Class Timetable", "/timetable", true],
+    ["Exam Datesheet", "/exams", true],
     ["Notifications", "#", false],
   ] as const;
 
@@ -77,6 +83,7 @@ export default function DashboardPage() {
         <AttendancePanel data={data} status={status} onRetry={load} />
         <CoursesPanel data={data} status={status} onRetry={load} />
         <AtRiskPanel data={data} status={status} onRetry={load} />
+        <MakeupPanel data={makeup.data} status={makeup.status} onRetry={makeup.retry} />
       </section>
     </PageShell>
   );

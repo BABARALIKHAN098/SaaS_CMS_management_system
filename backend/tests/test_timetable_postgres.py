@@ -1,0 +1,173 @@
+import os
+from datetime import UTC, date, datetime, time
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import create_engine
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.academics.models import (
+    Course,
+    CourseOffering,
+    Enrollment,
+    Program,
+    Student,
+    Term,
+)
+from app.auth.models import User
+from app.tenants.models import Tenant
+from app.timetable.models import ClassSession, Exam, MakeupClass
+
+
+@pytest.fixture
+def postgres_session():
+    database_url = os.getenv("TIMETABLE_POSTGRES_TEST_URL")
+    if not database_url:
+        pytest.skip("TIMETABLE_POSTGRES_TEST_URL is not configured")
+
+    engine = create_engine(database_url)
+    schema = f"timetable_test_{uuid4().hex}"
+    connection = engine.connect()
+    connection.exec_driver_sql(f'CREATE SCHEMA "{schema}"')
+    connection.commit()
+    connection.exec_driver_sql(f'SET search_path TO "{schema}"')
+    connection.commit()
+    try:
+        config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+        config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
+        config.attributes["connection"] = connection
+        command.upgrade(config, "head")
+        with Session(connection) as session:
+            yield session
+    finally:
+        connection.rollback()
+        connection.exec_driver_sql(f'DROP SCHEMA "{schema}" CASCADE')
+        connection.commit()
+        connection.close()
+        engine.dispose()
+
+
+def _tenant_enrollment(session, slug):
+    tenant = Tenant(name=f"Fictional {slug}", slug=slug, primary_color="#2244aa")
+    session.add(tenant)
+    session.flush()
+    program = Program(
+        tenant_id=tenant.id,
+        name="Fictional Program",
+        code=f"FIC-{slug}",
+        department_name="Fictional Department",
+        total_terms=4,
+    )
+    term = Term(
+        tenant_id=tenant.id,
+        name="Fictional Term",
+        start_date=date(2026, 1, 1),
+        end_date=date(2026, 12, 31),
+        is_current=True,
+    )
+    user = User(
+        tenant_id=tenant.id,
+        username=f"FIC-{slug}",
+        password_hash="not-a-real-password",
+    )
+    session.add_all((program, term, user))
+    session.flush()
+    student = Student(
+        tenant_id=tenant.id,
+        user_id=user.id,
+        registration_number=f"FIC-{slug}",
+        full_name="Fictional Student",
+        email=f"{slug}@example.invalid",
+        program_id=program.id,
+        current_term_id=term.id,
+    )
+    course = Course(
+        tenant_id=tenant.id,
+        code=f"FIC{slug}",
+        title="Fictional Course",
+        credit_hours=3,
+    )
+    session.add_all((student, course))
+    session.flush()
+    offering = CourseOffering(
+        tenant_id=tenant.id,
+        course_id=course.id,
+        term_id=term.id,
+        section="A",
+        instructor_name="Fictional Instructor",
+    )
+    session.add(offering)
+    session.flush()
+    enrollment = Enrollment(
+        tenant_id=tenant.id,
+        student_id=student.id,
+        course_offering_id=offering.id,
+        enrolled_at=datetime(2026, 1, 1, tzinfo=UTC),
+    )
+    session.add(enrollment)
+    session.flush()
+    return tenant, enrollment
+
+
+def _expect_integrity_error(session, record):
+    session.add(record)
+    with pytest.raises(IntegrityError):
+        session.flush()
+    session.rollback()
+
+
+def test_postgresql_enforces_timetable_constraints_and_tenant_foreign_keys(
+    postgres_session,
+):
+    tenant_a, enrollment_a = _tenant_enrollment(postgres_session, "pg-a")
+    tenant_b, enrollment_b = _tenant_enrollment(postgres_session, "pg-b")
+    postgres_session.commit()
+
+    _expect_integrity_error(
+        postgres_session,
+        ClassSession(
+            tenant_id=tenant_a.id,
+            course_offering_id=enrollment_b.course_offering_id,
+            weekday=0,
+            start_time=time(9),
+            end_time=time(10),
+        ),
+    )
+    _expect_integrity_error(
+        postgres_session,
+        ClassSession(
+            tenant_id=tenant_a.id,
+            course_offering_id=enrollment_a.course_offering_id,
+            weekday=7,
+            start_time=time(11),
+            end_time=time(10),
+        ),
+    )
+    _expect_integrity_error(
+        postgres_session,
+        MakeupClass(
+            tenant_id=tenant_a.id,
+            course_offering_id=enrollment_a.course_offering_id,
+            class_date=date(2026, 4, 2),
+            start_time=time(9),
+            end_time=time(10),
+            reason="Fictional rescheduling",
+            status="unknown",
+        ),
+    )
+    _expect_integrity_error(
+        postgres_session,
+        Exam(
+            tenant_id=tenant_a.id,
+            course_offering_id=enrollment_a.course_offering_id,
+            exam_date=date(2026, 4, 3),
+            start_time=time(9),
+            end_time=time(10),
+            exam_type="unknown",
+            title="Fictional Exam",
+        ),
+    )

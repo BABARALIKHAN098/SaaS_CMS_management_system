@@ -46,3 +46,12 @@
 - Pagination's unavailable previous/next actions remain keyboard-focusable with `aria-disabled` and visible focus indicators, so keyboard users can inspect all pagination controls without activating an invalid page.
 - Added the demo tenant subdomains to the configured CORS allowlist because the browser calls the API directly from each tenant-specific origin.
 - Raised the login-attempt limit only in the E2E CI job, so independent journey tests do not trip the production-default limit while backend rate-limit behavior remains covered by backend tests.
+
+## 2026-12-05 - Timetable and datesheet
+
+- Stored class_sessions, makeup_classes, and exams against course offerings, with composite `(tenant_id, course_offering_id)` foreign keys.
+- Made class sessions a repeating Monday-to-Sunday pattern; weekday 0 is Monday. Makeup classes apply on a specific date.
+- Makeup status uses `scheduled`, `held`, or `cancelled`; cancelled makeups remain in day responses. Exam type uses `mid_term` or `final_term`.
+- The day endpoint defaults to the tenant-timezone date using `datetime.now(UTC).astimezone(ZoneInfo(...))`, not `datetime.utcnow()`.
+- The timetable and datesheet repositories include only enrolled courses in the tenant's current term.
+- Automatic absence after missed faculty attendance remains a future Faculty Portal requirement.

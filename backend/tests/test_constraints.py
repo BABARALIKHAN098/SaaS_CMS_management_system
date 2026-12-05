@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 
 import pytest
 from sqlalchemy.exc import IntegrityError
@@ -7,6 +7,7 @@ from app.academics.models import Course, CourseOffering, Enrollment, Program, St
 from app.attendance.models import AttendanceRecord
 from app.auth.models import AuditLog, RefreshToken, User
 from app.tenants.models import Tenant
+from app.timetable.models import ClassSession, Exam, MakeupClass
 
 
 def tenants(db_session):
@@ -420,5 +421,92 @@ def test_offering_enrollment_and_attendance_foreign_keys_stay_in_tenant(db_sessi
             enrollment_id=enrollment_b.id,
             class_date=date(2026, 3, 1),
             status="present",
+        ),
+    )
+
+
+def test_timetable_constraints_reject_invalid_values_and_cross_tenant_links(db_session):
+    tenant_a, tenant_b = tenants(db_session)
+    user_a = add_user(db_session, tenant_a.id, "timetable-a")
+    program_a = add_program(db_session, tenant_a.id)
+    term_a = add_term(db_session, tenant_a.id)
+    student_a = add_student(
+        db_session, tenant_a.id, user_a, program_a, term_a, registration="TIME-A"
+    )
+    course_a = add_course(db_session, tenant_a.id)
+    offering_a = add_offering(db_session, tenant_a.id, course_a, term_a)
+    add_enrollment(db_session, tenant_a.id, student_a, offering_a)
+
+    user_b = add_user(db_session, tenant_b.id, "timetable-b")
+    program_b = add_program(db_session, tenant_b.id)
+    term_b = add_term(db_session, tenant_b.id)
+    student_b = add_student(
+        db_session, tenant_b.id, user_b, program_b, term_b, registration="TIME-B"
+    )
+    course_b = add_course(db_session, tenant_b.id)
+    offering_b = add_offering(db_session, tenant_b.id, course_b, term_b)
+    add_enrollment(db_session, tenant_b.id, student_b, offering_b)
+    db_session.commit()
+
+    session = ClassSession(
+        tenant_id=tenant_a.id,
+        course_offering_id=offering_a.id,
+        weekday=0,
+        start_time=time(9),
+        end_time=time(10),
+    )
+    db_session.add(session)
+    db_session.commit()
+    expect_integrity_error(
+        db_session,
+        ClassSession(
+            tenant_id=tenant_a.id,
+            course_offering_id=offering_a.id,
+            weekday=0,
+            start_time=time(9),
+            end_time=time(10),
+        ),
+    )
+    expect_integrity_error(
+        db_session,
+        ClassSession(
+            tenant_id=tenant_a.id,
+            course_offering_id=offering_b.id,
+            weekday=1,
+            start_time=time(9),
+            end_time=time(10),
+        ),
+    )
+    expect_integrity_error(
+        db_session,
+        ClassSession(
+            tenant_id=tenant_a.id,
+            course_offering_id=offering_a.id,
+            weekday=2,
+            start_time=time(11),
+            end_time=time(10),
+        ),
+    )
+    expect_integrity_error(
+        db_session,
+        MakeupClass(
+            tenant_id=tenant_a.id,
+            course_offering_id=offering_a.id,
+            class_date=date(2026, 4, 3),
+            start_time=time(9),
+            end_time=time(10),
+            reason="Fictional reason",
+            status="unknown",
+        ),
+    )
+    expect_integrity_error(
+        db_session,
+        Exam(
+            tenant_id=tenant_a.id,
+            course_offering_id=offering_a.id,
+            exam_date=date(2026, 4, 4),
+            start_time=time(9),
+            end_time=time(10),
+            exam_type="unknown",
         ),
     )

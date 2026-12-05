@@ -26,6 +26,7 @@ jobs:
         working-directory: backend
     env:
       DATABASE_URL: postgresql+psycopg://portal:portal@localhost:5432/portal
+      TIMETABLE_POSTGRES_TEST_URL: postgresql+psycopg://portal:portal@localhost:5432/portal
       SECRET_KEY: ci-placeholder-secret
       ALLOWED_ORIGINS: http://localhost:3000,http://demo-a.localhost:3000,http://demo-b.localhost:3000
       DEMO_PASSWORD: ci-throwaway-password
