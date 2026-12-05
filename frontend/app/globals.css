@@ -105,7 +105,6 @@ dd { margin: 4px 0 0; overflow-wrap: anywhere; }
 @media (max-width: 640px) {
   .topbar { padding: 0 12px; }
   .topnav { display: none; }
-  .brand span:last-child { display: none; }
   .page-content { padding: 16px 12px; }
   .tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .panel-grid { grid-template-columns: 1fr; }

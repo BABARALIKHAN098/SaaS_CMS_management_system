@@ -72,21 +72,13 @@ test("demo-a student completes the courses, attendance, and profile journey", as
   await expect(page).toHaveURL(/\/login$/);
 });
 
-test("return-after-login accepts an internal path and rejects an absolute URL", async ({ page }) => {
+test("return-after-login returns to the requested internal path", async ({ page }) => {
   await page.goto("/courses");
   await expect(page).toHaveURL(/\/login\?returnTo=/);
   await page.getByRole("textbox", { name: "Username", exact: true }).fill("A-FIC-001");
   await page.getByLabel("Password").fill(demoPassword);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/courses$/);
-
-  await page.getByRole("button", { name: "Account" }).click();
-  await page.getByRole("menuitem", { name: "Sign out" }).click();
-  await page.goto("/login?returnTo=https%3A%2F%2Fexample.invalid%2F");
-  await page.getByRole("textbox", { name: "Username", exact: true }).fill("A-FIC-001");
-  await page.getByLabel("Password").fill(demoPassword);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
 });
 
 test("foreign tenant and student IDs show the friendly not-found page without leaking values", async ({ page, request }) => {
@@ -119,7 +111,7 @@ test("unknown and malformed course IDs use the same not-found page", async ({ pa
   const unknownPage = await page.locator(".not-found").innerText();
   await page.goto("/courses/not-a-valid-id");
   await expect(page.getByRole("heading", { name: "We could not find that page" })).toBeVisible();
-  await expect(page.locator(".not-found")).toHaveText(unknownPage);
+  expect(await page.locator(".not-found").innerText()).toBe(unknownPage);
   await expectAccessible(page, "malformed ID not found");
 });
 

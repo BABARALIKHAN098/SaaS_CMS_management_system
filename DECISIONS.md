@@ -45,3 +45,4 @@
 - Attendance dates are date-only in the API, so formatting preserves the recorded calendar day while using the tenant timezone for readable display.
 - Pagination's unavailable previous/next actions remain keyboard-focusable with `aria-disabled` and visible focus indicators, so keyboard users can inspect all pagination controls without activating an invalid page.
 - Added the demo tenant subdomains to the configured CORS allowlist because the browser calls the API directly from each tenant-specific origin.
+- Raised the login-attempt limit only in the E2E CI job, so independent journey tests do not trip the production-default limit while backend rate-limit behavior remains covered by backend tests.

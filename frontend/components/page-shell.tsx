@@ -12,7 +12,7 @@ export function PageShell({ children }: { children: ReactNode }) {
   return (
     <div className="portal-shell">
       <header className="topbar">
-        <Link className="brand" href="/dashboard" aria-label={`${theme?.name ?? "Student Portal"} home`}>
+        <Link className="brand" href="/dashboard">
           <span className="brand-mark" aria-hidden="true">{theme?.name?.charAt(0) ?? "S"}</span>
           <span>{theme?.name ?? "Student Portal"}</span>
         </Link>
