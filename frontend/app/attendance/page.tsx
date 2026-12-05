@@ -17,7 +17,7 @@ export default function AttendancePage() {
   const auth = useAuth();
   const [page, setPage] = useState(1);
   const load = useCallback(() => getAttendance({ page, pageSize }), [page]);
-  const resource = useResource(load, isEmpty);
+  const resource = useResource(load, isEmpty, false, auth.status === "signed-in");
 
   if (auth.sessionExpired || resource.status === "expired") return <PageShell><SessionExpiredState /></PageShell>;
   return (

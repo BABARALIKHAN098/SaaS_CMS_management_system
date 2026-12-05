@@ -21,7 +21,7 @@ export default function CoursesPage() {
     () => getEnrollments({ status: statusFilter, page, pageSize }),
     [page, statusFilter]
   );
-  const resource = useResource(load, isEmpty);
+  const resource = useResource(load, isEmpty, false, auth.status === "signed-in");
 
   if (auth.sessionExpired || resource.status === "expired") return <PageShell><SessionExpiredState /></PageShell>;
   return (

@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { DateRangeFilter } from "../components/date-range-filter";
+import { useResource } from "../components/use-resource";
 import { EmptyState, ErrorState, LoadingState, NotFoundState, SessionExpiredState } from "../components/page-states";
 import {
   AttendanceCollection,
@@ -123,6 +124,19 @@ describe("student page content", () => {
     rerender(<SessionExpiredState />);
     expect(screen.getByRole("heading", { name: "Your session expired" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
+  });
+
+  it("does not fetch protected resources until authentication is ready", async () => {
+    const load = vi.fn().mockResolvedValue({ value: "private" });
+    const { result, rerender } = renderHook(
+      ({ enabled }) => useResource(load, undefined, false, enabled),
+      { initialProps: { enabled: false } }
+    );
+    expect(result.current.status).toBe("loading");
+    expect(load).not.toHaveBeenCalled();
+    rerender({ enabled: true });
+    await waitFor(() => expect(result.current.status).toBe("success"));
+    expect(load).toHaveBeenCalledOnce();
   });
 
   it("rejects an invalid date range without calling the endpoint callback", () => {

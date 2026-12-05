@@ -9,13 +9,15 @@ const neverEmpty = () => false;
 export function useResource<T>(
   load: () => Promise<T>,
   isEmpty: (data: T) => boolean = neverEmpty,
-  notFoundOnValidation = false
+  notFoundOnValidation = false,
+  enabled = true
 ) {
   const [data, setData] = useState<T | null>(null);
   const [status, setStatus] = useState<ResourceStatus>("loading");
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
+    if (!enabled) return;
     let active = true;
     load().then((result) => {
       if (!active) return;
@@ -31,7 +33,7 @@ export function useResource<T>(
       else setStatus("error");
     });
     return () => { active = false; };
-  }, [isEmpty, load, notFoundOnValidation, version]);
+  }, [enabled, isEmpty, load, notFoundOnValidation, version]);
 
   const retry = useCallback(() => {
     setStatus("loading");

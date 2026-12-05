@@ -27,7 +27,7 @@ export default function AttendanceDetailPage() {
     () => getAttendanceRecords(id, { page, pageSize, fromDate, toDate }),
     [fromDate, id, page, toDate]
   );
-  const resource = useResource(load, isEmpty, true);
+  const resource = useResource(load, isEmpty, true, auth.status === "signed-in");
   if (auth.sessionExpired || resource.status === "expired") return <PageShell><SessionExpiredState /></PageShell>;
   return (
     <PageShell>

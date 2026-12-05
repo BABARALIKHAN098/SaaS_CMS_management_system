@@ -14,7 +14,7 @@ export default function CourseDetailPage() {
   const id = params.id;
   const auth = useAuth();
   const load = useCallback(() => getEnrollment(id), [id]);
-  const resource = useResource(load, undefined, true);
+  const resource = useResource(load, undefined, true, auth.status === "signed-in");
   usePageTitle(resource.data?.course_title ?? "Course details");
 
   if (auth.sessionExpired || resource.status === "expired") return <PageShell><SessionExpiredState /></PageShell>;

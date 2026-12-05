@@ -40,6 +40,7 @@
 - Kept `/api/v1/me/theme` limited to branding fields. `/api/v1/me` returns the tenant timezone and `/api/v1/me/attendance` returns the tenant's configured minimum percentage, so neither value is hard-coded in the UI.
 - Did not add a term selector; the enrollments endpoint already defaults to the current term. The courses list defaults to enrolled status.
 - Return-after-login accepts only same-site relative paths and falls back to `/dashboard` for absolute, protocol-relative, or malformed targets.
+- Protected page requests wait until session restoration completes, so an unauthenticated first render cannot trigger a premature session-expired redirect and lose the requested return path.
 - Kept unavailable syllabus and course-content sections as explicitly labelled, non-interactive placeholders. Profile is read-only and missing displayed values use a dash.
 - Attendance dates are date-only in the API, so formatting preserves the recorded calendar day while using the tenant timezone for readable display.
 - Pagination's unavailable previous/next actions remain keyboard-focusable with `aria-disabled` and visible focus indicators, so keyboard users can inspect all pagination controls without activating an invalid page.
