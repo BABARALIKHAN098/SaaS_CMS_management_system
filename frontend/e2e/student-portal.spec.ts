@@ -79,9 +79,9 @@ test("demo-a uses timetable and exams without demo-b values", async ({ page }) =
   await expect(page).toHaveURL(/\/timetable$/);
   await expect(page.getByRole("heading", { name: "Class Timetable" })).toBeVisible();
   await expectAccessible(page, "class timetable");
-  await page.getByLabel("View").selectOption("week");
+  await page.getByLabel("View", { exact: true }).selectOption("week");
   await expect(page.getByRole("heading", { name: "Monday" })).toBeVisible();
-  await page.getByLabel("View").selectOption("day");
+  await page.getByLabel("View", { exact: true }).selectOption("day");
   await expect(page.getByText(/Makeup/).first()).toBeVisible();
   await expect(page.locator("body")).not.toContainText("Demo University B");
 
