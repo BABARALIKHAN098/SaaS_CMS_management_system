@@ -28,3 +28,9 @@
 - The attendance `total_classes` field is the countable-class denominator (`present + late + absent`); `leave` remains separately reported and is excluded from that total and the percentage.
 - Applied the shared page/page_size pagination convention to enrollment and attendance summary collections as well as attendance-record details.
 - Calculated dashboard totals with a student profile query and one grouped attendance query after current-context validation; course count does not add per-course queries.
+
+## 2026-12-05 - Frontend foundation
+
+- The tenant slug is resolved from `<tenant>.localhost`; `NEXT_PUBLIC_TENANT_SLUG` is the local-development fallback.
+- The refresh token is handled only by Next.js auth route handlers and stored in an HttpOnly, Secure in production, SameSite=Lax cookie. The access token exists only in frontend memory.
+- The backend public branding endpoint supplies unauthenticated theme data; the protected theme endpoint supplies theme data after sign-in.
