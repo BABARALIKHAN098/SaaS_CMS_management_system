@@ -1,1 +1,1 @@
-"""Tenant-specific repository extensions can be added in a later slice."""
+"""Tenant directory operations are not tenant-scoped and remain out of scope."""

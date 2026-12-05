@@ -1,8 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.core.config import settings
 from app.api import router as api_router
+from app.core.config import settings
 
 app = FastAPI(title="Student Portal API", version=settings.app_version)
 app.add_middleware(

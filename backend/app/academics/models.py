@@ -1,9 +1,10 @@
-from datetime import date
+from datetime import date, datetime
 from uuid import UUID
 
 from sqlalchemy import (
     CheckConstraint,
     Date,
+    DateTime,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
@@ -54,7 +55,7 @@ class Term(UUIDPrimaryKey, Timestamped, Base):
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     start_date: Mapped[date] = mapped_column(Date, nullable=False)
     end_date: Mapped[date] = mapped_column(Date, nullable=False)
-    is_current: Mapped[bool] = mapped_column(nullable=False, default=False)
+    is_current: Mapped[bool] = mapped_column(nullable=False, default=False, server_default="false")
 
 
 class Course(UUIDPrimaryKey, Timestamped, Base):
@@ -130,8 +131,10 @@ class Enrollment(UUIDPrimaryKey, Timestamped, Base):
     )
     student_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     course_offering_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
-    status: Mapped[str] = mapped_column(String(20), nullable=False, default="enrolled")
-    enrolled_at: Mapped[date] = mapped_column(Date, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="enrolled", server_default="enrolled"
+    )
+    enrolled_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
 class Student(UUIDPrimaryKey, Timestamped, Base):
@@ -174,5 +177,7 @@ class Student(UUIDPrimaryKey, Timestamped, Base):
     date_of_birth: Mapped[date | None] = mapped_column(Date)
     program_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     current_term_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
-    status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="active", server_default="active"
+    )
     avatar_url: Mapped[str | None] = mapped_column(String(2048))
