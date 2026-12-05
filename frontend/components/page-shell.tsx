@@ -18,6 +18,9 @@ export function PageShell({ children }: { children: ReactNode }) {
         </Link>
         <nav aria-label="Primary navigation" className="topnav">
           <Link href="/dashboard">Home</Link>
+          <Link href="/courses">Courses</Link>
+          <Link href="/attendance">Attendance</Link>
+          <Link href="/profile">Profile</Link>
         </nav>
         <div className="account">
           <button

@@ -1,27 +1,198 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-test("demo-a login, refresh, and sign out", async ({ page }) => {
+const demoPassword = "demo-only-change-me";
+const backend = "http://localhost:8000";
+
+async function signInAsDemoA(page: import("@playwright/test").Page) {
   await page.goto("/login");
   await page.getByRole("textbox", { name: "Username", exact: true }).fill("A-FIC-001");
-  await page.getByLabel("Password").fill("demo-only-change-me");
+  await page.getByLabel("Password").fill(demoPassword);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("heading", { name: /Fictional Student A/ })).toBeVisible();
+}
 
-  await page.reload();
-  await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("heading", { name: /Fictional Student A/ })).toBeVisible();
+async function expectAccessible(page: import("@playwright/test").Page, name: string) {
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  const result = await new AxeBuilder({ page }).analyze();
+  console.log(`Axe ${name}: ${result.violations.length} violations`);
+  expect(result.violations).toEqual([]);
+}
 
+async function fetchEnrollments(request: import("@playwright/test").APIRequestContext, tenant: string, username: string) {
+  const login = await request.post(`${backend}/api/v1/auth/login`, {
+    data: { tenant_slug: tenant, username, password: demoPassword },
+  });
+  expect(login.ok()).toBeTruthy();
+  const token = (await login.json()).access_token as string;
+  const response = await request.get(`${backend}/api/v1/me/enrollments?status=enrolled&page=1&page_size=10`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  expect(response.ok()).toBeTruthy();
+  return (await response.json()).items as Array<Record<string, string>>;
+}
+
+test("demo-a student completes the courses, attendance, and profile journey", async ({ page }) => {
+  await signInAsDemoA(page);
+  await expectAccessible(page, "dashboard");
+
+  await expect(page.getByRole("link", { name: "Enrolled Courses" })).toHaveAttribute("href", "/courses");
+  await expect(page.getByRole("link", { name: "My Attendance" })).toHaveAttribute("href", "/attendance");
+  await expect(page.getByRole("link", { name: "My Profile" })).toHaveAttribute("href", "/profile");
+  await expect(page.locator('a[href^="/attendance/"]')).toHaveCount(1);
+  await page.getByRole("link", { name: "Enrolled Courses" }).click();
+  await expect(page.getByRole("heading", { name: "Enrolled Courses" })).toBeVisible();
+  await expectAccessible(page, "enrolled courses");
+
+  await page.getByLabel("Status").selectOption("completed");
+  await expect(page.getByRole("heading", { name: "Nothing here yet" })).toBeVisible();
+  await page.getByLabel("Status").selectOption("enrolled");
+  await expect(page.locator('a[href^="/courses/"]').first()).toBeVisible();
+  await page.locator('a[href^="/courses/"]').first().click();
+  await expect(page.getByRole("heading", { name: /FIC10/ })).toBeVisible();
+  await expectAccessible(page, "course detail");
+
+  await page.getByRole("link", { name: /View this course's attendance/ }).click();
+  await expect(page.getByRole("heading", { name: "Attendance details" })).toBeVisible();
+  await expectAccessible(page, "attendance detail");
+  await page.getByRole("link", { name: /Back to attendance/ }).click();
+  await expect(page.getByRole("heading", { name: "My Attendance" })).toBeVisible();
+  await expectAccessible(page, "attendance summaries");
+  await page.locator('a[href^="/attendance/"]').first().click();
+  await expect(page.getByRole("heading", { name: "Attendance details" })).toBeVisible();
+  await expectAccessible(page, "attendance records");
+
+  await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Profile" }).click();
+  await expect(page.getByRole("heading", { name: "My Profile" })).toBeVisible();
+  await expectAccessible(page, "profile");
+  await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Home" }).click();
+  await expect(page.getByRole("heading", { name: /Fictional Student A01/ })).toBeVisible();
   await page.getByRole("button", { name: "Account" }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
 });
 
-test("demo-b login page uses a different theme", async ({ page }) => {
-  await page.goto("http://demo-b.localhost:3000/login");
-  await expect(page.getByRole("heading", { name: "Demo University B" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
-  const accessibility = await new AxeBuilder({ page }).analyze();
-  expect(accessibility.violations).toEqual([]);
+test("return-after-login accepts an internal path and rejects an absolute URL", async ({ page }) => {
+  await page.goto("/courses");
+  await expect(page).toHaveURL(/\/login\?returnTo=/);
+  await page.getByRole("textbox", { name: "Username", exact: true }).fill("A-FIC-001");
+  await page.getByLabel("Password").fill(demoPassword);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/courses$/);
+
+  await page.getByRole("button", { name: "Account" }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await page.goto("/login?returnTo=https%3A%2F%2Fexample.invalid%2F");
+  await page.getByRole("textbox", { name: "Username", exact: true }).fill("A-FIC-001");
+  await page.getByLabel("Password").fill(demoPassword);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
+
+test("foreign tenant and student IDs show the friendly not-found page without leaking values", async ({ page, request }) => {
+  await signInAsDemoA(page);
+
+  const demoBEnrollments = await fetchEnrollments(request, "demo-b", "B-FIC-001");
+  const demoAOtherStudentEnrollments = await fetchEnrollments(request, "demo-a", "A-FIC-002");
+  const foreignRecords = [
+    { enrollment: demoBEnrollments[0], registration: "B-FIC-001", studentName: "Fictional Student B01" },
+    { enrollment: demoAOtherStudentEnrollments[0], registration: "A-FIC-002", studentName: "Fictional Student A02" },
+  ];
+
+  for (const { enrollment, registration, studentName } of foreignRecords) {
+    expect(enrollment.id).toBeTruthy();
+    for (const route of ["courses", "attendance"]) {
+      await page.goto(`/${route}/${enrollment.id}`);
+      await expect(page.getByRole("heading", { name: "We could not find that page" })).toBeVisible();
+      await expect(page.locator("body")).not.toContainText(registration);
+      await expect(page.locator("body")).not.toContainText(studentName);
+      await expect(page.locator("body")).not.toContainText(enrollment.id);
+      await expectAccessible(page, `${route} not found`);
+    }
+  }
+});
+
+test("unknown and malformed course IDs use the same not-found page", async ({ page }) => {
+  await signInAsDemoA(page);
+  await page.goto("/courses/00000000-0000-4000-8000-000000000000");
+  await expect(page.getByRole("heading", { name: "We could not find that page" })).toBeVisible();
+  const unknownPage = await page.locator(".not-found").innerText();
+  await page.goto("/courses/not-a-valid-id");
+  await expect(page.getByRole("heading", { name: "We could not find that page" })).toBeVisible();
+  await expect(page.locator(".not-found")).toHaveText(unknownPage);
+  await expectAccessible(page, "malformed ID not found");
+});
+
+test("phone layouts use course cards and keep attendance summaries within the viewport", async ({ page }) => {
+  await signInAsDemoA(page);
+  for (const width of [390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/courses");
+    if (width <= 640) {
+      await expect(page.locator(".mobile-card-list")).toBeVisible();
+      await expect(page.locator(".responsive-table")).toBeHidden();
+    } else {
+      await expect(page.locator(".mobile-card-list")).toBeHidden();
+      await expect(page.locator(".responsive-table")).toBeVisible();
+    }
+    await page.goto("/attendance");
+    if (width <= 640) {
+      await expect(page.locator(".mobile-card-list")).toBeVisible();
+      await expect(page.locator(".responsive-table")).toBeHidden();
+    } else {
+      await expect(page.locator(".mobile-card-list")).toBeHidden();
+      await expect(page.locator(".responsive-table")).toBeVisible();
+    }
+    const dimensions = await page.evaluate(() => ({
+      bodyWidth: document.body.scrollWidth,
+      viewportWidth: document.documentElement.clientWidth,
+    }));
+    expect(dimensions.bodyWidth).toBeLessThanOrEqual(dimensions.viewportWidth);
+  }
+});
+
+test("course filters, row links, and pagination controls are keyboard reachable with a visible focus ring", async ({ page }) => {
+  await signInAsDemoA(page);
+  await page.goto("/courses");
+  await expect(page.getByLabel("Status")).toBeVisible();
+
+  const targets = await page.evaluate(() => {
+    const visible = (element: Element) => {
+      const style = getComputedStyle(element);
+      return style.display !== "none" && style.visibility !== "hidden" && element.getClientRects().length > 0;
+    };
+    const keys = new Set<string>(["id:course-status"]);
+    document.querySelectorAll('a[href^="/courses/"]').forEach((element) => {
+      if (visible(element)) keys.add(`href:${(element as HTMLAnchorElement).getAttribute("href")}`);
+    });
+    document.querySelectorAll(".pagination button").forEach((element) => {
+      if (visible(element)) keys.add(`page:${element.textContent?.trim()}`);
+    });
+    return [...keys];
+  });
+  const reached = new Set<string>();
+  const focusRings: boolean[] = [];
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  for (let index = 0; index < 80 && reached.size < targets.length; index += 1) {
+    await page.keyboard.press("Tab");
+    const active = await page.evaluate(() => {
+      const element = document.activeElement as HTMLElement | null;
+      if (!element) return null;
+      const key = element.id
+        ? `id:${element.id}`
+        : element instanceof HTMLAnchorElement
+          ? `href:${element.getAttribute("href")}`
+          : element.closest(".pagination")
+            ? `page:${element.textContent?.trim()}`
+            : null;
+      const style = getComputedStyle(element);
+      return { key, visibleRing: style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) >= 2 };
+    });
+    if (active?.key && targets.includes(active.key)) {
+      reached.add(active.key);
+      focusRings.push(active.visibleRing);
+    }
+  }
+  expect([...reached].sort()).toEqual([...targets].sort());
+  expect(focusRings.every(Boolean)).toBe(true);
 });

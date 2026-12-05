@@ -27,7 +27,7 @@ jobs:
     env:
       DATABASE_URL: postgresql+psycopg://portal:portal@localhost:5432/portal
       SECRET_KEY: ci-placeholder-secret
-      ALLOWED_ORIGINS: http://localhost:3000
+      ALLOWED_ORIGINS: http://localhost:3000,http://demo-a.localhost:3000,http://demo-b.localhost:3000
       DEMO_PASSWORD: ci-throwaway-password
     steps:
       - uses: actions/checkout@v4
@@ -92,7 +92,7 @@ jobs:
     env:
       DATABASE_URL: postgresql+psycopg://portal:portal@localhost:5432/portal
       SECRET_KEY: ci-throwaway-secret-that-is-at-least-32-bytes
-      ALLOWED_ORIGINS: http://localhost:3000
+      ALLOWED_ORIGINS: http://localhost:3000,http://demo-a.localhost:3000,http://demo-b.localhost:3000
       DEMO_PASSWORD: demo-only-change-me
       NEXT_PUBLIC_API_URL: http://localhost:8000
     steps:

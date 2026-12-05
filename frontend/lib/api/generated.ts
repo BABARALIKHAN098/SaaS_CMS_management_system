@@ -1,40 +1,14 @@
-export interface PublicTenantBranding {
-  name: string;
-  logo_url: string | null;
-  primary_color: string;
-  login_background_url: string | null;
-}
+import type { components, paths } from "./schema";
 
-export interface LoginProfile {
-  full_name: string;
-  registration_number: string;
-  tenant_name: string;
-}
-
-export interface TokenPair {
-  access_token: string;
-  refresh_token: string;
-  profile: LoginProfile;
-}
-
-export interface PublicTheme {
-  name: string;
-  logo_url: string | null;
-  primary_color: string;
-  login_background_url: string | null;
-}
-
-export interface Dashboard {
-  full_name: string;
-  registration_number: string;
-  current_term_name: string | null;
-  enrolled_courses: number;
-  overall_attendance_percent: number | null;
-  at_risk_courses: Array<{ course_code: string; title: string; percent: number }>;
-}
-
-export interface ApiError {
-  code: string;
-  message: string;
-  request_id: string;
-}
+export type { components, paths };
+export type PublicTenantBranding = components["schemas"]["PublicTenantBranding"];
+export type PublicTheme = components["schemas"]["PublicTheme"];
+export type Dashboard = components["schemas"]["Dashboard"];
+export type MeProfile = components["schemas"]["MeProfile"];
+export type EnrollmentPage = components["schemas"]["EnrollmentPage"];
+export type EnrollmentDetail = components["schemas"]["EnrollmentDetail"];
+export type AttendanceSummaryPage = components["schemas"]["AttendanceSummaryPage"];
+export type AttendanceSummaryItem = components["schemas"]["AttendanceSummaryItem"];
+export type AttendanceRecordPage = components["schemas"]["AttendanceRecordPage"];
+export type AttendanceRecordItem = components["schemas"]["AttendanceRecordItem"];
+export type ApiError = components["schemas"]["ErrorResponse"];

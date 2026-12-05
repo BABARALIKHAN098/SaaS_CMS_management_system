@@ -46,6 +46,7 @@ class PublicTheme(BaseModel):
 
 
 class AtRiskCourse(BaseModel):
+    enrollment_id: UUID
     course_code: str
     title: str
     percent: float

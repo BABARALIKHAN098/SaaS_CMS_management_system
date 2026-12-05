@@ -1,6 +1,6 @@
 # Campus Student Portal
 
-A fictional, multi-tenant university Student Portal foundation with student authentication, tenant-isolated student data endpoints, a dashboard API, deterministic demo data, and CI. The frontend remains a health-status home page; student-facing pages are out of scope for this slice.
+A fictional, multi-tenant university Student Portal with student authentication, tenant-isolated student data endpoints, deterministic demo data, and CI. Students can view the dashboard, current-term courses, course details, attendance summaries and records, and a read-only profile.
 
 ## Prerequisites
 
@@ -38,10 +38,10 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/v1/auth/login -Con
 
 Use the returned access token with `Authorization: Bearer <token>` to call the student endpoints:
 
-- `GET /api/v1/me` — own profile
+- `GET /api/v1/me` — own profile and tenant timezone
 - `GET /api/v1/me/enrollments` — current-term enrolled courses; filter with `status`, `term_id`, `page`, and `page_size`
 - `GET /api/v1/me/enrollments/{id}` — own enrollment detail
-- `GET /api/v1/me/attendance` — current-term attendance summaries; optionally filter with `course_offering_id`
+- `GET /api/v1/me/attendance` — current-term attendance summaries and the tenant minimum attendance percentage
 - `GET /api/v1/me/attendance/{enrollment_id}` — own attendance records; optionally filter with `from_date`, `to_date`, `page`, and `page_size`
 - `GET /api/v1/me/theme` — public theme for the signed-in student's university
 - `GET /api/v1/me/dashboard` — summary and at-risk courses for the home screen
@@ -74,6 +74,16 @@ Demo login credentials:
 
 If subdomain resolution is unavailable, set `NEXT_PUBLIC_TENANT_SLUG=demo-a` or `NEXT_PUBLIC_TENANT_SLUG=demo-b` in the frontend environment and open <http://localhost:3000/login>.
 
+## Student portal walkthrough
+
+1. Sign in as `A-FIC-001` on Demo University A.
+2. From the dashboard, open **Enrolled Courses**, choose a course, and follow its attendance link.
+3. Use **Back to attendance** to open the full attendance summary, then open a course's class records.
+4. Open **My Profile** to review read-only personal and academic details, then use **Home** to return to the dashboard.
+5. Repeat with `B-FIC-001` at the Demo University B URL to verify the separate tenant theme and student data.
+
+The courses and attendance collections show tables on wider screens and cards on screens narrower than 640 pixels. Other dashboard modules remain disabled until a later release.
+
 ## Migrations and demo data
 
 Migrations are managed exclusively by Alembic. Compose upgrades the database at backend startup. To run migrations manually:
@@ -98,6 +108,10 @@ docker compose exec backend ruff check app tests migrations
 docker compose exec backend pytest
 docker compose exec frontend npm run lint
 docker compose exec frontend npm run type-check
+docker compose exec frontend npm test
+Set-Location frontend
+npx.cmd playwright install chromium
+npm.cmd run test:e2e
 ```
 
-Backend tests apply and roll back the Alembic migration on an isolated SQLite database. CI also applies and rolls back the migration against PostgreSQL 16.
+Run the end-to-end commands from the host after `docker compose up --build`; they use the seeded backend and the frontend at `http://localhost:3000`. Backend tests apply and roll back the Alembic migration on an isolated SQLite database. CI also applies and rolls back the migration against PostgreSQL 16.

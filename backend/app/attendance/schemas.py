@@ -8,6 +8,7 @@ AttendanceStatus = Literal["present", "late", "absent", "leave"]
 
 
 class AttendanceSummaryItem(BaseModel):
+    enrollment_id: UUID
     course_offering_id: UUID
     course_code: str
     course_title: str

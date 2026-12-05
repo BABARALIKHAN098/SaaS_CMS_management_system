@@ -143,6 +143,7 @@ class AttendanceRepository(BaseRepository[AttendanceRecord]):
     def dashboard_course_totals(self, student_id: UUID, term_id: UUID):
         statement = (
             select(
+                Enrollment.id.label("enrollment_id"),
                 Course.id.label("course_id"),
                 Course.code.label("course_code"),
                 Course.title.label("course_title"),
@@ -181,7 +182,7 @@ class AttendanceRepository(BaseRepository[AttendanceRecord]):
                 Enrollment.status == "enrolled",
                 CourseOffering.term_id == term_id,
             )
-            .group_by(Course.id, Course.code, Course.title)
+            .group_by(Enrollment.id, Course.id, Course.code, Course.title)
             .order_by(Course.code)
         )
         return self.session.execute(statement).all()

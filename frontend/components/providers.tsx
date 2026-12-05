@@ -5,18 +5,22 @@ import { usePathname, useRouter } from "next/navigation";
 import type { PublicTenantBranding } from "../lib/api/generated";
 import {
   getPublicBranding,
+  getProfile,
   getTheme,
   login,
   logout,
   silentRefresh,
 } from "../lib/api/client";
+import type { MeProfile } from "../lib/api/generated";
 import { getTenantSlug } from "../lib/tenant";
+import { sanitizeReturnTo } from "../lib/return-to";
 
 type AuthStatus = "signed-out" | "loading" | "signed-in";
 type AuthContextValue = {
   status: AuthStatus;
   sessionExpired: boolean;
-  signIn: (username: string, password: string) => Promise<{ profile: { full_name: string; registration_number: string; tenant_name: string } }>;
+  profile: MeProfile | null;
+  signIn: (username: string, password: string, returnTo?: string | null) => Promise<void>;
   signOut: () => Promise<void>;
   clearSessionExpired: () => void;
 };
@@ -40,6 +44,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
   const slug = getTenantSlug();
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [profile, setProfile] = useState<MeProfile | null>(null);
   const [theme, setTheme] = useState<PublicTenantBranding>({
     name: slug === "demo-b" ? "Demo University B" : "Demo University A",
     logo_url: null,
@@ -67,10 +72,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
       if (active) setTheme(branding);
     }).catch(() => undefined);
     silentRefresh()
-      .then(() => getTheme())
-      .then((signedInTheme) => {
+      .then(async () => Promise.all([getTheme(), getProfile()]))
+      .then(([signedInTheme, currentProfile]) => {
         if (!active) return;
         setTheme(signedInTheme);
+        setProfile(currentProfile);
         setStatus("signed-in");
       })
       .catch(() => {
@@ -83,33 +89,36 @@ export function AppProviders({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (status === "loading") return;
     if (status === "signed-out" && pathname !== "/login") {
-      router.replace("/login");
+      const returnTo = `${pathname}${window.location.search}`;
+      router.replace(`/login?returnTo=${encodeURIComponent(returnTo)}`);
     }
     if (status === "signed-in" && pathname === "/login") {
-      router.replace("/dashboard");
+      const returnTo = new URLSearchParams(window.location.search).get("returnTo");
+      router.replace(sanitizeReturnTo(returnTo, window.location.origin));
     }
   }, [pathname, router, status]);
 
-  const signIn = useCallback(async (username: string, password: string) => {
+  const signIn = useCallback(async (username: string, password: string, returnTo?: string | null) => {
     setStatus("loading");
-    const profile = await login(slug, username, password);
-    const signedInTheme = await getTheme();
+    await login(slug, username, password);
+    const [signedInTheme, currentProfile] = await Promise.all([getTheme(), getProfile()]);
     setTheme(signedInTheme);
+    setProfile(currentProfile);
     setSessionExpired(false);
     setStatus("signed-in");
-    router.replace("/dashboard");
-    return { profile };
+    router.replace(sanitizeReturnTo(returnTo, window.location.origin));
   }, [router, slug]);
 
   const signOut = useCallback(async () => {
     await logout();
     setStatus("signed-out");
+    setProfile(null);
     setSessionExpired(false);
     router.replace("/login");
   }, [router]);
 
   return (
-    <AuthContext.Provider value={{ status, sessionExpired, signIn, signOut, clearSessionExpired: () => setSessionExpired(false) }}>
+    <AuthContext.Provider value={{ status, sessionExpired, profile, signIn, signOut, clearSessionExpired: () => setSessionExpired(false) }}>
       <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>
     </AuthContext.Provider>
   );

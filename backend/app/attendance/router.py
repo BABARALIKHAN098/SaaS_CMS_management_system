@@ -78,6 +78,7 @@ def get_attendance_summary(
         )
         items.append(
             AttendanceSummaryItem(
+                enrollment_id=row.enrollment_id,
                 course_offering_id=row.course_offering_id,
                 course_code=row.course_code,
                 course_title=row.course_title,

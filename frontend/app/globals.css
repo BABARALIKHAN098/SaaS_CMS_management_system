@@ -40,6 +40,7 @@ button, a { cursor: pointer; }
 .topbar a { color: white; text-decoration: none; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
 .topnav { margin-right: auto; }
+.topnav { display: flex; gap: 18px; }
 .account { position: relative; }
 .account-button { border: 0; background: transparent; color: white; }
 .account-menu { position: absolute; right: 0; top: 38px; background: white; border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 8px 24px rgba(15,23,42,.14); min-width: 150px; z-index: 10; }
@@ -66,6 +67,39 @@ button, a { cursor: pointer; }
 .progress-fill { height: 100%; background: var(--theme); }
 .skeleton { height: 72px; border-radius: 6px; background: linear-gradient(90deg,#e2e8f0,#f8fafc,#e2e8f0); background-size: 200% 100%; animation: pulse 1.2s infinite; }
 .retry { border: 1px solid var(--theme); background: white; color: var(--theme); border-radius: 6px; padding: 8px 12px; }
+.page-heading { margin: 0 0 18px; }
+.page-heading h1 { margin: 2px 0; }
+.eyebrow { color: var(--theme); font-size: 12px; font-weight: 700; text-transform: uppercase; margin: 0; }
+.back-link { display: inline-block; margin: 0 0 16px; color: #1d4ed8; }
+.list-toolbar, .pagination, .date-filters { display: flex; align-items: center; gap: 12px; margin: 16px 0; }
+.list-toolbar select, .date-filters input { min-height: 40px; border: 1px solid #94a3b8; border-radius: 6px; padding: 6px 10px; background: white; }
+.list-toolbar span { margin-left: auto; color: var(--muted); }
+.pagination { justify-content: flex-end; }
+.pagination button, .date-filters button { min-height: 40px; padding: 6px 12px; border: 1px solid #64748b; border-radius: 6px; background: white; color: var(--text); }
+.pagination button:disabled, .pagination button[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.responsive-table-wrap { overflow-x: auto; }
+.responsive-table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; }
+.responsive-table th, .responsive-table td { border-bottom: 1px solid var(--border); text-align: left; padding: 12px 10px; vertical-align: top; }
+.responsive-table th { background: #e2e8f0; font-size: 13px; }
+.responsive-table a, .panel a { color: #1d4ed8; }
+.mobile-card-list { display: none; }
+.data-card { border: 1px solid var(--border); border-radius: 8px; background: white; padding: 14px; margin: 12px 0; }
+.data-card h2 { font-size: 16px; margin: 0 0 10px; }
+.data-card dl, .panel dl, .detail-card dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.data-card dl div, .panel dl div, .detail-card dl div { min-width: 0; }
+dt { color: var(--muted); font-size: 13px; }
+dd { margin: 4px 0 0; overflow-wrap: anywhere; }
+.attendance-rule { background: #e0f2fe; border-left: 4px solid #0369a1; padding: 12px; }
+.risk-label { color: #991b1b; display: inline-block; font-size: 13px; }
+.block { display: block; color: var(--muted); }
+.two-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 16px; }
+.placeholder-panel { border-style: dashed; background: #f8fafc; color: var(--muted); }
+.date-filters { flex-wrap: wrap; padding: 12px; background: white; border-radius: 8px; }
+.date-filters .form-error { flex-basis: 100%; }
+.not-found { max-width: 640px; margin: 24px auto; }
+.empty-state { text-align: center; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.topbar a:focus-visible, .pagination button:focus-visible, .list-toolbar select:focus-visible, .date-filters input:focus-visible, .date-filters button:focus-visible { outline: 3px solid #38bdf8; outline-offset: 2px; }
 @keyframes pulse { to { background-position: -200% 0; } }
 
 @media (max-width: 640px) {
@@ -75,5 +109,13 @@ button, a { cursor: pointer; }
   .page-content { padding: 16px 12px; }
   .tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .panel-grid { grid-template-columns: 1fr; }
+  .responsive-table, .responsive-table-wrap { display: none; }
+  .mobile-card-list { display: block; }
+  .list-toolbar { flex-wrap: wrap; }
+  .list-toolbar span { margin-left: 0; }
+  .date-filters { align-items: stretch; flex-direction: column; }
+  .date-filters input, .date-filters button { width: 100%; }
+  .pagination { justify-content: space-between; flex-wrap: wrap; }
+  .two-columns { grid-template-columns: 1fr; }
   .login-panel { padding: 24px 20px; }
 }

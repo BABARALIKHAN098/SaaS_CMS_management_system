@@ -434,7 +434,12 @@ def test_dashboard_uses_combined_attendance_and_handles_no_current_term(student_
     assert body["overall_attendance_percent"] == 71.4
     assert body["current_term_name"] == "Fictional Term A"
     assert body["at_risk_courses"] == [
-        {"course_code": "FIC001", "title": "Fictional Course 1", "percent": 70.0}
+        {
+            "enrollment_id": str(student_portal["enrollments"]["a1-enrolled"].id),
+            "course_code": "FIC001",
+            "title": "Fictional Course 1",
+            "percent": 70.0,
+        }
     ]
 
     db_session = student_portal["db_session"]

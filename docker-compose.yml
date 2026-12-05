@@ -24,7 +24,7 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://portal:portal@db:5432/portal}
       SECRET_KEY: ${SECRET_KEY:-replace-this-local-development-secret}
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://demo-a.localhost:3000,http://demo-b.localhost:3000}
     volumes:
       - ./backend:/app
     ports:
