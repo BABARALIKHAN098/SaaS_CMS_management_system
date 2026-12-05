@@ -3,13 +3,23 @@ from uuid import uuid4
 
 from sqlalchemy import select
 from test_auth import auth_client, login, seed_auth_fixture
+from test_student_endpoints import build_student_portal
+from test_student_endpoints import headers as auth_headers
 
 from app.academics.models import Student
 from app.auth.models import RefreshToken
 from app.core.repository import BaseRepository
 from app.core.security import create_access_token, hash_refresh_token
 
-PROTECTED_ROUTES = ("/api/v1/me",)
+PROTECTED_ROUTES = (
+    "/api/v1/me",
+    "/api/v1/me/enrollments",
+    "/api/v1/me/enrollments/{id}",
+    "/api/v1/me/attendance",
+    "/api/v1/me/attendance/{id}",
+    "/api/v1/me/theme",
+    "/api/v1/me/dashboard",
+)
 
 
 def test_tenant_repository_rejects_real_cross_tenant_and_cross_student_ids(db_session):
@@ -23,36 +33,82 @@ def test_tenant_repository_rejects_real_cross_tenant_and_cross_student_ids(db_se
     assert tenant_a_repository.get_by_id(student_b.id) is None
 
 
-def test_reusable_protected_route_suite_prevents_cross_tenant_and_cross_student(db_session):
-    tenant_a, tenant_b, user_a, user_a2, user_b, student_a, student_a2, student_b = (
-        seed_auth_fixture(db_session)
-    )
-    client = auth_client(db_session)
-    login_a = login(client).json()
-    login_a2 = login(client, username="A-FIC-002").json()
-
+def test_reusable_protected_route_suite_prevents_cross_tenant_and_cross_student(
+    db_session,
+):
+    student_portal = build_student_portal(db_session)
+    client = student_portal["client"]
+    token_a = student_portal["token_a"]
+    token_a2 = student_portal["token_a2"]
+    token_b = student_portal["token_b"]
     for route in PROTECTED_ROUTES:
-        response_a = client.get(
-            route,
-            headers={"Authorization": f"Bearer {login_a['access_token']}"},
-        )
-        response_a2 = client.get(
-            route,
-            headers={"Authorization": f"Bearer {login_a2['access_token']}"},
-        )
+        if "{id}" in route:
+            path_a = route.replace(
+                "{id}", str(student_portal["enrollments"]["a1-enrolled"].id)
+            )
+            path_a2 = route.replace(
+                "{id}", str(student_portal["enrollments"]["a2-owned"].id)
+            )
+            path_b = route.replace(
+                "{id}", str(student_portal["enrollments"]["b1-owned"].id)
+            )
+        else:
+            path_a = path_a2 = path_b = route
+        response_a = client.get(path_a, headers=auth_headers(token_a))
+        response_a2 = client.get(path_a2, headers=auth_headers(token_a2))
+        response_b = client.get(path_b, headers=auth_headers(token_b))
         assert response_a.status_code == 200
         assert response_a2.status_code == 200
-        assert response_a.json()["registration_number"] == student_a.registration_number
-        assert response_a2.json()["registration_number"] == student_a2.registration_number
-
-        login_b = login(client, "demo-b", "B-FIC-001").json()
-        response_b = client.get(
-            route,
-            headers={"Authorization": f"Bearer {login_b['access_token']}"},
-        )
         assert response_b.status_code == 200
-        assert response_b.json()["registration_number"] == student_b.registration_number
-        assert response_b.json()["registration_number"] != response_a.json()["registration_number"]
+        if route == "/api/v1/me":
+            assert response_a.json()["registration_number"] == "A-FIC-001"
+            assert response_a2.json()["registration_number"] == "A-FIC-002"
+            assert response_b.json()["registration_number"] == "B-FIC-001"
+        elif route == "/api/v1/me/enrollments":
+            enrollment_ids = {item["id"] for item in response_a.json()["items"]}
+            assert str(student_portal["enrollments"]["b1-owned"].id) not in enrollment_ids
+            assert response_a.json()["items"]
+        elif route == "/api/v1/me/enrollments/{id}":
+            assert response_a.json()["id"] == str(
+                student_portal["enrollments"]["a1-enrolled"].id
+            )
+            assert response_a2.json()["id"] == str(
+                student_portal["enrollments"]["a2-owned"].id
+            )
+            assert response_b.json()["id"] == str(student_portal["enrollments"]["b1-owned"].id)
+        elif route == "/api/v1/me/attendance":
+            assert all(
+                item["course_offering_id"]
+                != str(student_portal["offerings"][("B", 1)].id)
+                for item in response_a.json()["items"]
+            )
+        elif route == "/api/v1/me/attendance/{id}":
+            assert response_a.json()["total"] == 12
+            assert response_a2.json()["total"] == 0
+            assert response_b.json()["total"] == 3
+        elif route == "/api/v1/me/theme":
+            assert response_a.json()["name"] == "Fictional University A"
+            assert response_b.json()["name"] == "Fictional University B"
+        elif route == "/api/v1/me/dashboard":
+            assert response_a.json()["registration_number"] == "A-FIC-001"
+            assert response_b.json()["registration_number"] == "B-FIC-001"
+
+    for route, other_student_key, other_tenant_key in (
+        (
+            "/api/v1/me/enrollments/{id}",
+            "a2-owned",
+            "b1-owned",
+        ),
+        (
+            "/api/v1/me/attendance/{id}",
+            "a2-owned",
+            "b1-owned",
+        ),
+    ):
+        for key in (other_student_key, other_tenant_key):
+            path = route.replace("{id}", str(student_portal["enrollments"][key].id))
+            response = client.get(path, headers=auth_headers(token_a))
+            assert response.status_code == 404
 
 
 def test_context_rejects_missing_malformed_expired_deleted_inactive_and_suspended(db_session):

@@ -1,6 +1,6 @@
 # Campus Student Portal
 
-A foundation for a fictional, multi-tenant university Student Portal. This slice includes the FastAPI health check, Next.js home page, PostgreSQL schema and migrations, tenant-scoped repository base, deterministic demo data, and CI. Authentication flows and product pages are intentionally not implemented.
+A fictional, multi-tenant university Student Portal foundation with student authentication, tenant-isolated student data endpoints, a dashboard API, deterministic demo data, and CI. The frontend remains a health-status home page; student-facing pages are out of scope for this slice.
 
 ## Prerequisites
 
@@ -36,7 +36,27 @@ Sign in:
 Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/v1/auth/login -ContentType application/json -Body '{"tenant_slug":"demo-a","username":"A-FIC-001","password":"demo-only-change-me"}'
 ```
 
-Use the returned access token with `Authorization: Bearer <token>` to call `GET /api/v1/me`. Refresh uses `POST /api/v1/auth/refresh` with `{"refresh_token":"..."}`; logout uses `POST /api/v1/auth/logout` with the same body.
+Use the returned access token with `Authorization: Bearer <token>` to call the student endpoints:
+
+- `GET /api/v1/me` — own profile
+- `GET /api/v1/me/enrollments` — current-term enrolled courses; filter with `status`, `term_id`, `page`, and `page_size`
+- `GET /api/v1/me/enrollments/{id}` — own enrollment detail
+- `GET /api/v1/me/attendance` — current-term attendance summaries; optionally filter with `course_offering_id`
+- `GET /api/v1/me/attendance/{enrollment_id}` — own attendance records; optionally filter with `from_date`, `to_date`, `page`, and `page_size`
+- `GET /api/v1/me/theme` — public theme for the signed-in student's university
+- `GET /api/v1/me/dashboard` — summary and at-risk courses for the home screen
+
+Example PowerShell calls:
+
+```powershell
+$login = Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/v1/auth/login -ContentType application/json -Body '{"tenant_slug":"demo-a","username":"A-FIC-001","password":"demo-only-change-me"}'
+$headers = @{ Authorization = "Bearer $($login.access_token)" }
+Invoke-RestMethod -Uri http://localhost:8000/api/v1/me/enrollments -Headers $headers
+Invoke-RestMethod -Uri http://localhost:8000/api/v1/me/attendance -Headers $headers
+Invoke-RestMethod -Uri http://localhost:8000/api/v1/me/dashboard -Headers $headers
+```
+
+Refresh uses `POST /api/v1/auth/refresh` with `{"refresh_token":"..."}`; logout uses `POST /api/v1/auth/logout` with the same body. Interactive API documentation is available at <http://localhost:8000/docs>.
 
 ## Migrations and demo data
 

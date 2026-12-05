@@ -4,7 +4,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.academics.models import Program, Student, Term
+from app.academics.models import Student
+from app.academics.repository import StudentRepository
 from app.auth.models import AuditLog, RefreshToken, User
 from app.auth.schemas import (
     LoginRequest,
@@ -15,8 +16,8 @@ from app.auth.schemas import (
 )
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.dependencies import get_current_context
-from app.core.repository import BaseRepository
+from app.core.dependencies import require_role
+from app.core.schemas import ErrorResponse
 from app.core.security import (
     CurrentContext,
     create_access_token,
@@ -224,28 +225,28 @@ def logout(payload: LogoutRequest, request: Request, db: Session = Depends(get_d
     return {"status": "ok"}
 
 
-@router.get("/me", response_model=MeProfile)
+@router.get(
+    "/me",
+    response_model=MeProfile,
+    summary="Get the signed-in student's profile",
+    responses={
+        401: {"model": ErrorResponse, "description": "Authentication required"},
+        403: {"model": ErrorResponse, "description": "Student role required"},
+        404: {"model": ErrorResponse, "description": "Student not found"},
+        422: {"model": ErrorResponse, "description": "Invalid request"},
+    },
+)
 def me(
-    context: CurrentContext = Depends(get_current_context),
+    context: CurrentContext = Depends(require_role("student")),
     db: Session = Depends(get_db),
 ) -> MeProfile:
     if context.student_id is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="not_found")
 
-    repository = BaseRepository(db, context.tenant_id, Student)
-    student = repository.get_by_id(context.student_id)
-    if student is None:
+    profile = StudentRepository(db, context.tenant_id).get_profile(context.student_id)
+    if profile is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="not_found")
-
-    program = db.get(Program, student.program_id)
-    term = db.get(Term, student.current_term_id)
-    if (
-        program is None
-        or term is None
-        or program.tenant_id != context.tenant_id
-        or term.tenant_id != context.tenant_id
-    ):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="not_found")
+    student, program, term = profile
 
     return MeProfile(
         full_name=student.full_name,

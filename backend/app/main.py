@@ -1,3 +1,4 @@
+import logging
 from uuid import uuid4
 
 from fastapi import FastAPI, Request
@@ -6,10 +7,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.academics.router import router as academics_router
 from app.api import router as api_router
+from app.attendance.router import router as attendance_router
 from app.auth.router import router as auth_router
 from app.core.config import settings
 
+logger = logging.getLogger(__name__)
 app = FastAPI(title="Student Portal API", version=settings.app_version)
 app.add_middleware(
     CORSMiddleware,
@@ -24,16 +28,26 @@ app.add_middleware(
 )
 app.include_router(api_router, prefix="/api/v1")
 app.include_router(auth_router, prefix="/api/v1")
+app.include_router(academics_router, prefix="/api/v1")
+app.include_router(attendance_router, prefix="/api/v1")
 
 
 @app.middleware("http")
 async def request_security(request: Request, call_next):
     request_id = str(uuid4())
     request.state.request_id = request_id
-    try:
-        response = await call_next(request)
-    except Exception:
-        response = error_response(request, "internal_error", "Internal server error", 500)
+    if len(request.url.query) > 2048:
+        response = error_response(request, "invalid_request", "Invalid request", 422)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["X-Request-ID"] = request_id
+        if settings.app_environment == "production":
+            response.headers["Strict-Transport-Security"] = (
+                "max-age=31536000; includeSubDomains"
+            )
+        return response
+    response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
@@ -81,3 +95,13 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     return error_response(request, "invalid_request", "Invalid request", 422)
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    logger.error(
+        "request_failed request_id=%s error_type=%s",
+        getattr(request.state, "request_id", "unknown"),
+        type(exc).__name__,
+    )
+    return error_response(request, "internal_error", "Internal server error", 500)

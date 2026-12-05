@@ -22,3 +22,9 @@
 - Unknown usernames use a precomputed Argon2 dummy hash to keep password verification work similar to known-user verification.
 - Refresh-token reuse revokes every active refresh token for the user.
 - Kept the cross-tenant route suite as a shared `PROTECTED_ROUTES` tuple; future route tests can be added there with one entry.
+
+## 2026-12-05 - Student data endpoints
+
+- The attendance `total_classes` field is the countable-class denominator (`present + late + absent`); `leave` remains separately reported and is excluded from that total and the percentage.
+- Applied the shared page/page_size pagination convention to enrollment and attendance summary collections as well as attendance-record details.
+- Calculated dashboard totals with a student profile query and one grouped attendance query after current-context validation; course count does not add per-course queries.

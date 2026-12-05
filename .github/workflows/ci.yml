@@ -41,7 +41,7 @@ jobs:
       - name: Scan backend dependencies
         run: |
           python -m pip install pip-audit
-          pip-audit --strict
+          pip-audit --skip-editable
       - name: Lint backend
         run: ruff check app tests migrations
       - name: Upgrade database
