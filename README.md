@@ -129,3 +129,10 @@ npm.cmd run test:e2e
 ```
 
 Run the end-to-end commands from the host after `docker compose up --build`; they use the seeded backend and the frontend at `http://localhost:3000`. Backend tests apply and roll back the Alembic migration on an isolated SQLite database. CI also applies and rolls back the migration against PostgreSQL 16.
+
+
+### Portal appearance
+
+The portal starts in your operating system's light or dark appearance. After signing in, use **Dark mode** in the top bar to change it. The choice applies to subsequent visits on the same browser and portal address.
+
+See [the design system](docs/DESIGN.md) for the shared tokens and tenant branding.

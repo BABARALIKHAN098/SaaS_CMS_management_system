@@ -80,11 +80,21 @@ Copy this block for each new spec.
 
 ### Spec 07A: Assignments and PDF Submissions
 
-- Status: implemented and locally validated. GitHub CI and merge are pending.
-- Branch: `spec-07a-assignments`.
+- Status: merged after GitHub CI passed.
+- Branch and pull request: `spec-07a-assignments`, PR #5.
 - What was reviewed: migration, tenant/student ownership, PDF validation and upload/delete routes, audit logging, seed data, generated API types, student UI, accessibility, and responsive layouts.
 - Result: implemented the assignment API and student list/detail/upload/delete flows. Grading details and student-submission downloads remain out of scope.
 - Decisions the agent made itself: statuses derive from the deadline and submission row; PDF bytes stay in the database so hard deletion is atomic; assignment deadlines are UTC instants; visibility follows active enrollments; the browser test deletes its final submission so it can be rerun against the same seeded database.
 - Evidence checked: Ruff passed. Backend tests: 83 passed and 3 PostgreSQL-only tests skipped locally. Frontend lint, type check, and 26 unit tests passed. All 8 Playwright tests passed against a freshly seeded SQLite database with warmed frontend routes. Axe reported zero violations on all scanned pages.
-- Open issues and follow-ups: CI must validate the PostgreSQL constraints, assignment query plan, and migration round trip. Playwright allows additional assertion time for cold Next.js route compilation.
-- Commit hash: see the pull request history.
+- Open issues and follow-ups: GitHub CI passed the PostgreSQL constraints, assignment query plan, and migration round trip. Playwright allows additional assertion time for cold Next.js route compilation.
+- Merge commit: `16aea0abcf182cea904a97576037e9051cf23ebf`.
+
+
+### Spec 08: Visual Design System and Styling Polish
+
+- Status: first implementation pass in progress on `spec-08-design-system`. Spec 07A merged after CI passed.
+- Scope of this pass: central color, typography, spacing, radius and motion tokens, tenant color contrast, persistent light and dark modes, and mobile navigation.
+- Baseline production JavaScript: 722,294 bytes across 24 files in `frontend/.next/static` before the design changes, measured uncompressed with `npm run build`.
+- First-pass production JavaScript: 728,338 bytes across 24 files, up 6,044 bytes from baseline.
+- Verification: frontend lint, type check, production build, 34 unit tests and 10 Playwright tests passed. Axe reported zero violations on scanned pages, including dark login and dashboard.
+- Open work: component gallery, branding assets, full page polish, print styles, complete responsive screenshot and accessibility matrices, Lighthouse comparisons, and the full component catalogue.

@@ -271,3 +271,43 @@ test("course filters, row links, and pagination controls are keyboard reachable 
   expect([...reached].sort()).toEqual([...targets].sort());
   expect(focusRings.every(Boolean)).toBe(true);
 });
+
+test("theme follows the operating system and preserves overrides across reloads", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.goto("/login");
+  const root = page.locator("html");
+  await expect(root).toHaveCSS("color-scheme", "light dark");
+  await expect(page.locator(".login-panel")).toHaveCSS("background-color", "rgb(23, 34, 51)");
+  await expectAccessible(page, "dark login");
+  await signInAsDemoA(page);
+  const toggle = page.getByRole("button", { name: "Dark mode" });
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expectAccessible(page, "dark dashboard");
+  await toggle.click();
+  await expect(root).toHaveAttribute("data-color-mode", "light");
+  await page.reload();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(root).toHaveCSS("color-scheme", "light");
+  const skeletonMotion = await page.evaluate(() => {
+    const skeleton = document.createElement("div");
+    skeleton.className = "skeleton";
+    document.body.append(skeleton);
+    const animation = getComputedStyle(skeleton).animationName;
+    skeleton.remove();
+    return animation;
+  });
+  expect(skeletonMotion).toBe("none");
+});
+
+test("mobile navigation opens, closes with Escape, and restores focus", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await signInAsDemoA(page);
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  await menu.click();
+  const drawer = page.getByRole("dialog", { name: "Student portal menu" });
+  await expect(drawer.getByRole("link", { name: "Assignments" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  await expect(menu).toBeFocused();
+});

@@ -37,10 +37,8 @@ export default function LoginPage() {
   }
 
   const style = {
-    "--theme": theme?.primary_color ?? "#2563EB",
-    "--sign-in-text": theme?.primary_color?.toUpperCase() === "#16A34A" ? "#052E16" : "#FFFFFF",
     backgroundImage: theme?.login_background_url
-      ? `linear-gradient(rgba(15,23,42,.72), rgba(15,23,42,.72)), url("${theme.login_background_url}")`
+      ? `linear-gradient(var(--login-scrim), var(--login-scrim)), url("${theme.login_background_url}")`
       : undefined,
   } as CSSProperties;
 

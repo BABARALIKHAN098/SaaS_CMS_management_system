@@ -12,6 +12,7 @@ import {
   silentRefresh,
 } from "../lib/api/client";
 import type { MeProfile } from "../lib/api/generated";
+import { buildBrandColors } from "../lib/brand-color";
 import { getTenantSlug } from "../lib/tenant";
 import { sanitizeReturnTo } from "../lib/return-to";
 
@@ -53,7 +54,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
-    document.documentElement.style.setProperty("--theme", theme.primary_color);
+    const { brand, hover, onBrand } = buildBrandColors(theme.primary_color);
+    const { style } = document.documentElement;
+    style.setProperty("--brand", brand);
+    style.setProperty("--brand-hover", hover);
+    style.setProperty("--on-brand", onBrand);
   }, [theme.primary_color]);
 
   useEffect(() => {
