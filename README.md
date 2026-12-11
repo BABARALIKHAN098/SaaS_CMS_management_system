@@ -155,3 +155,13 @@ Open Fees and Ledger from the dashboard for the current balance and dated accoun
 
 - `GET /api/v1/me/fees/summary`
 - `GET /api/v1/me/fees/ledger`
+
+## Campus events and notices
+
+Open Events for the upcoming and past schedules and Announcements for notices targeted to your account. The top bar shows unread in-portal notifications.
+
+- `GET /api/v1/me/events`
+- `GET /api/v1/me/events/{event_id}`
+- `GET /api/v1/me/announcements`
+- `GET /api/v1/me/notifications`
+- `POST /api/v1/me/notifications/{notification_id}/read`

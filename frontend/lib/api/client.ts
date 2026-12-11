@@ -322,3 +322,26 @@ export function getFeeLedger(params: { start: string; end: string; page: number;
     "/api/v1/me/fees/ledger?" + query,
   );
 }
+
+export function getEvents(period: "upcoming" | "past" = "upcoming") {
+  return backendRequest<import("./schema").components["schemas"]["EventList"]>("/api/v1/me/events?period=" + period);
+}
+
+export function getCampusEvent(id: string) {
+  return backendRequest<import("./schema").components["schemas"]["EventItem"]>("/api/v1/me/events/" + encodeURIComponent(id));
+}
+
+export function getAnnouncements() {
+  return backendRequest<import("./schema").components["schemas"]["AnnouncementList"]>("/api/v1/me/announcements");
+}
+
+export function getNotifications() {
+  return backendRequest<import("./schema").components["schemas"]["NotificationList"]>("/api/v1/me/notifications");
+}
+
+export function markNotificationRead(id: string) {
+  return backendRequest<import("./schema").components["schemas"]["NotificationItem"]>(
+    "/api/v1/me/notifications/" + encodeURIComponent(id) + "/read",
+    { method: "POST" },
+  );
+}

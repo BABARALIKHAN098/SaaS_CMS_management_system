@@ -94,3 +94,9 @@
 - Store PKR amounts as integer minor units. A debit increases the balance owed and a credit decreases it. An opening balance can be posted as an account entry.
 - Send minor units as decimal strings in API responses to preserve their exact value in JavaScript.
 - Compute each balance over the student's full ledger by date and entry ID. Apply filters and pagination after computing the running balances.
+
+## Spec 09D campus events and notices
+
+- Published upcoming results include ongoing events until the event end time. Event timestamps are serialized in UTC and displayed in the tenant timezone.
+- An announcement can target the entire tenant, a program, or an actively enrolled course offering. Announcements and notifications render as plain text.
+- Notifications are portal-only. Marking a notification read preserves the original read time on repeated requests. The student sees only their own notifications and unread count.
