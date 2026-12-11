@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -18,6 +18,8 @@ from app.academics.models import (
     Student,
     Term,
 )
+from app.assignments.models import Assignment, Submission
+from app.assignments.repository import AssignmentRepository
 from app.auth.models import User
 from app.tenants.models import Tenant
 from app.timetable.models import ClassSession, Exam, MakeupClass
@@ -170,3 +172,104 @@ def test_postgresql_enforces_timetable_constraints_and_tenant_foreign_keys(
             exam_type="unknown",
         ),
     )
+
+
+def test_postgresql_enforces_assignment_submission_composite_constraints(postgres_session):
+    tenant_a, enrollment_a = _tenant_enrollment(postgres_session, "assign-a")
+    tenant_b, enrollment_b = _tenant_enrollment(postgres_session, "assign-b")
+    assignment = Assignment(
+        tenant_id=tenant_a.id,
+        course_offering_id=enrollment_a.course_offering_id,
+        title="Fictional database assignment",
+        description="A fictional PostgreSQL constraint test.",
+        total_marks=10,
+        starts_at=datetime(2026, 1, 1, tzinfo=UTC),
+        deadline_at=datetime(2026, 2, 1, tzinfo=UTC),
+        availability="Available to enrolled students",
+    )
+    postgres_session.add(assignment)
+    postgres_session.commit()
+
+    _expect_integrity_error(
+        postgres_session,
+        Assignment(
+            tenant_id=tenant_a.id,
+            course_offering_id=enrollment_b.course_offering_id,
+            title="Fictional cross-tenant assignment",
+            description="Invalid tenant offering link.",
+            total_marks=10,
+            starts_at=datetime(2026, 1, 1, tzinfo=UTC),
+            deadline_at=datetime(2026, 2, 1, tzinfo=UTC),
+            availability="Available",
+        ),
+    )
+    _expect_integrity_error(
+        postgres_session,
+        Submission(
+            tenant_id=tenant_a.id,
+            assignment_id=assignment.id,
+            enrollment_id=enrollment_b.id,
+            course_offering_id=enrollment_a.course_offering_id,
+            file_name="fictional.pdf",
+            file_size=4,
+            file_content=b"%PDF",
+        ),
+    )
+
+    valid_submission = Submission(
+        tenant_id=tenant_a.id,
+        assignment_id=assignment.id,
+        enrollment_id=enrollment_a.id,
+        course_offering_id=enrollment_a.course_offering_id,
+        file_name="fictional.pdf",
+        file_size=4,
+        file_content=b"%PDF",
+    )
+    postgres_session.add(valid_submission)
+    postgres_session.commit()
+    _expect_integrity_error(
+        postgres_session,
+        Submission(
+            tenant_id=tenant_a.id,
+            assignment_id=assignment.id,
+            enrollment_id=enrollment_a.id,
+            course_offering_id=enrollment_a.course_offering_id,
+            file_name="second.pdf",
+            file_size=4,
+            file_content=b"%PDF",
+        ),
+    )
+
+
+def test_postgresql_assignment_list_query_plan(postgres_session):
+    tenant, enrollment = _tenant_enrollment(postgres_session, "plan-a")
+    postgres_session.add(
+        Assignment(
+            tenant_id=tenant.id,
+            course_offering_id=enrollment.course_offering_id,
+            title="Fictional query-plan assignment",
+            total_marks=10,
+            starts_at=datetime(2026, 1, 1, tzinfo=UTC),
+            deadline_at=datetime(2026, 2, 1, tzinfo=UTC),
+            availability="Available to enrolled students",
+        )
+    )
+    postgres_session.commit()
+
+    statement = (
+        AssignmentRepository(postgres_session, tenant.id)
+        ._student_assignments(enrollment.student_id)
+        .order_by(Assignment.deadline_at, Course.code, Assignment.title)
+        .limit(20)
+    )
+    compiled = statement.compile(
+        dialect=postgres_session.get_bind().dialect,
+        compile_kwargs={"literal_binds": True},
+    )
+    plan = postgres_session.execute(
+        text(f"EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) {compiled}")
+    ).scalars().all()
+
+    print("PostgreSQL assignment-list query plan:\n" + "\n".join(plan))
+    assert plan
+    assert any("Execution Time" in line for line in plan)

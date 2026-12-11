@@ -107,11 +107,35 @@ dd { margin: 4px 0 0; overflow-wrap: anywhere; }
 .class-entry h2 { margin: 0 0 6px; font-size: 16px; }
 .class-entry p { margin: 4px 0; }
 .timezone-note { color: var(--muted); font-size: 12px; }
+.assignment-notice { background: #fff7ed; border-left: 4px solid #c2410c; padding: 12px; }
+.result-count { color: var(--muted); }
+.assignment-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.assignment-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 18px; border: 1px solid var(--border); border-radius: 8px; background: white; }
+.assignment-card h2 { margin: 0; font-size: 19px; }
+.assignment-card h2 a { color: var(--text); }
+.assignment-card dl, .assignment-detail dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 8px 0; }
+.assignment-card dl div, .assignment-detail dl div { min-width: 0; }
+.assignment-card-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.assignment-status { display: inline-block; padding: 4px 8px; border-radius: 999px; background: #e2e8f0; font-size: 13px; font-weight: 700; }
+.status-expired { background: #fee2e2; color: #991b1b; }
+.status-submitted, .status-graded { background: #dcfce7; color: #166534; }
+.assignment-action, .text-button { color: #1d4ed8; font-weight: 700; }
+.text-button { background: none; border: 0; padding: 0; text-align: left; text-decoration: underline; }
+.assignment-upload { display: grid; gap: 10px; margin-top: 16px; }
+.assignment-upload input { width: 100%; }
+.assignment-upload p { margin: 0; color: var(--muted); font-size: 13px; }
+.assignment-filters input { min-height: 40px; width: min(220px, 100%); border: 1px solid #94a3b8; border-radius: 6px; padding: 6px 10px; background: white; }
+.assignment-filters button { min-height: 40px; padding: 6px 12px; border: 1px solid #64748b; border-radius: 6px; background: white; color: var(--text); }
+.assignment-detail { max-width: 800px; margin: 0 auto; }
 .week-timetable { display: grid; grid-template-columns: repeat(7, minmax(130px, 1fr)); gap: 10px; overflow-x: auto; }
 .week-day { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
 .week-day h2 { font-size: 14px; margin: 0 0 8px; }
 .week-day .class-entry { margin-bottom: 8px; padding: 10px; }
 @keyframes pulse { to { background-position: -200% 0; } }
+
+@media (max-width: 850px) {
+  .topnav { display: none; }
+}
 
 @media (max-width: 640px) {
   .week-timetable { grid-template-columns: 1fr; overflow-x: visible; }
@@ -128,5 +152,8 @@ dd { margin: 4px 0 0; overflow-wrap: anywhere; }
   .date-filters input, .date-filters button { width: 100%; }
   .pagination { justify-content: space-between; flex-wrap: wrap; }
   .two-columns { grid-template-columns: 1fr; }
+  .assignment-grid { grid-template-columns: 1fr; }
+  .assignment-card dl, .assignment-detail dl { grid-template-columns: 1fr; }
+  .assignment-filters input { width: 100%; }
   .login-panel { padding: 24px 20px; }
 }

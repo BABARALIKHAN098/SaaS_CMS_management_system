@@ -5,7 +5,7 @@ import { BackLink, EmptyState, ErrorState, LoadingState, SessionExpiredState, us
 import { PageShell } from "../../components/page-shell";
 import { ExamCollection } from "../../components/exams-content";
 import { useAuth } from "../../components/providers";
-import { useResource } from "../../components/use-resource";
+import { hasNoItems, useResource } from "../../components/use-resource";
 import { getExams } from "../../lib/api/client";
 
 export default function ExamsPage() {
@@ -16,7 +16,7 @@ export default function ExamsPage() {
     () => getExams(examType === "" ? undefined : examType),
     [examType]
   );
-  const resource = useResource(load, (result) => result.items.length === 0, false, auth.status === "signed-in");
+  const resource = useResource(load, hasNoItems, false, auth.status === "signed-in");
 
   if (auth.sessionExpired || resource.status === "expired") return <PageShell><SessionExpiredState /></PageShell>;
   return (

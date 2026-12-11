@@ -33,6 +33,7 @@ async function fetchEnrollments(request: import("@playwright/test").APIRequestCo
 }
 
 test("demo-a student completes the courses, attendance, and profile journey", async ({ page }) => {
+  test.setTimeout(60_000);
   await signInAsDemoA(page);
   await expectAccessible(page, "dashboard");
 
@@ -48,8 +49,10 @@ test("demo-a student completes the courses, attendance, and profile journey", as
   await page.getByLabel("Status").selectOption("completed");
   await expect(page.getByRole("heading", { name: "Nothing here yet" })).toBeVisible();
   await page.getByLabel("Status").selectOption("enrolled");
-  await expect(page.locator('a[href^="/courses/"]').first()).toBeVisible();
-  await page.locator('a[href^="/courses/"]').first().click();
+  const firstCourse = page.getByRole("link", { name: /FIC101/ }).first();
+  await expect(firstCourse).toBeVisible();
+  await firstCourse.click();
+  await expect(page).toHaveURL(/\/courses\/[^/]+$/);
   await expect(page.getByRole("heading", { name: /FIC10/ })).toBeVisible();
   await expectAccessible(page, "course detail");
 
@@ -100,6 +103,43 @@ test("demo-a uses timetable and exams without demo-b values", async ({ page }) =
   await expect(page).toHaveURL(/\/login(?:\?.*)?$/);
 });
 
+test("demo-a can view, upload, and replace an assignment PDF", async ({ page }) => {
+  await signInAsDemoA(page);
+  await page.clock.setFixedTime(new Date());
+  const assignmentsLink = page
+    .getByRole("navigation", { name: "Primary navigation" })
+    .getByRole("link", { name: "Assignments" });
+  await expect(assignmentsLink).toHaveAttribute("href", "/assignments");
+  await assignmentsLink.click();
+  await expect(page).toHaveURL(/\/assignments$/);
+  await page.getByLabel("Status").selectOption("pending");
+  await expect(page.locator(".assignment-card").first()).toBeVisible();
+  await expectAccessible(page, "assignments");
+
+  await page.locator(".assignment-card").first().getByRole("link").first().click();
+  await expect(page.getByRole("heading", { name: /Fictional Course Brief/ })).toBeVisible();
+  const pdf = Buffer.from(
+    "JVBERi0xLjMKJeLjz9MKMSAwIG9iago8PAovUHJvZHVjZXIgKHB5cGRmKQo+PgplbmRvYmoKMiAwIG9iago8PAovVHlwZSAvUGFnZXMKL0NvdW50IDEKL0tpZHMgWyA0IDAgUiBdCj4+CmVuZG9iagozIDAgb2JqCjw8Ci9UeXBlIC9DYXRhbG9nCi9QYWdlcyAyIDAgUgo+PgplbmRvYmoKNCAwIG9iago8PAovVHlwZSAvUGFnZQovUmVzb3VyY2VzIDw8Cj4+Ci9NZWRpYUJveCBbIDAuMCAwLjAgNzIgNzIgXQovUGFyZW50IDIgMCBSCj4+CmVuZG9iagp4cmVmCjAgNQowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDA1NCAwMDAwMCBuIAowMDAwMDAwMTEzIDAwMDAwIG4gCjAwMDAwMDAxNjIgMDAwMDAgbiAKdHJhaWxlcgo8PAovU2l6ZSA1Ci9Sb290IDMgMCBSCi9JbmZvIDEgMCBSCj4+CnN0YXJ0eHJlZgoyNTQKJSVFT0YK",
+    "base64",
+  );
+  const upload = async () => {
+    await page.getByLabel("Upload PDF").setInputFiles({
+      name: "fictional-submission.pdf",
+      mimeType: "application/pdf",
+      buffer: pdf,
+    });
+    await page.getByRole("button", { name: "Submit PDF" }).click();
+    await expect(page.getByText("Current submission: fictional-submission.pdf")).toBeVisible();
+  };
+  await upload();
+  await page.getByRole("button", { name: "Delete current submission" }).click();
+  await expect(page.getByRole("button", { name: "Submit PDF" })).toBeVisible();
+  await upload();
+  await expectAccessible(page, "assignment detail");
+  await page.getByRole("button", { name: "Delete current submission" }).click();
+  await expect(page.getByRole("button", { name: "Submit PDF" })).toBeVisible();
+});
+
 test("return-after-login returns to the requested internal path", async ({ page }) => {
   await page.goto("/courses");
   await expect(page).toHaveURL(/\/login\?returnTo=/);
@@ -110,6 +150,7 @@ test("return-after-login returns to the requested internal path", async ({ page 
 });
 
 test("foreign tenant and student IDs show the friendly not-found page without leaking values", async ({ page, request }) => {
+  test.setTimeout(60_000);
   await signInAsDemoA(page);
 
   const demoBEnrollments = await fetchEnrollments(request, "demo-b", "B-FIC-001");

@@ -9,6 +9,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.academics.router import router as academics_router
 from app.api import router as api_router
+from app.assignments.router import router as assignments_router
 from app.attendance.router import router as attendance_router
 from app.auth.router import router as auth_router
 from app.core.config import settings
@@ -32,6 +33,7 @@ app.include_router(academics_router, prefix="/api/v1")
 app.include_router(attendance_router, prefix="/api/v1")
 app.include_router(tenants_router, prefix="/api/v1")
 app.include_router(timetable_router, prefix="/api/v1")
+app.include_router(assignments_router, prefix="/api/v1")
 
 
 @app.middleware("http")

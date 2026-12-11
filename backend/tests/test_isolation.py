@@ -7,6 +7,7 @@ from test_student_endpoints import build_student_portal
 from test_student_endpoints import headers as auth_headers
 
 from app.academics.models import Student
+from app.assignments.models import Assignment
 from app.auth.models import RefreshToken
 from app.core.repository import BaseRepository
 from app.core.security import create_access_token, hash_refresh_token
@@ -23,6 +24,10 @@ PROTECTED_ROUTES = (
     "/api/v1/me/timetable/day",
     "/api/v1/me/timetable/makeup",
     "/api/v1/me/exams",
+    "/api/v1/me/assignments",
+    "/api/v1/me/assignments/{assignment_id}",
+    "/api/v1/me/assignments/{assignment_id}/brief",
+    "/api/v1/me/assignments/{assignment_id}/submission",
 )
 
 
@@ -43,7 +48,74 @@ def test_reusable_protected_route_suite_prevents_cross_tenant_and_cross_student(
     token_a = student_portal["token_a"]
     token_a2 = student_portal["token_a2"]
     token_b = student_portal["token_b"]
+    now = datetime.now(UTC)
+    assignment_a = Assignment(
+        tenant_id=student_portal["tenant_a"].id,
+        course_offering_id=student_portal["offerings"][("A", 3)].id,
+        title="Fictional isolated assignment A",
+        description="A fictional assignment.",
+        total_marks=10,
+        starts_at=now - timedelta(days=1),
+        deadline_at=now + timedelta(days=30),
+        availability="Available",
+        brief_file_name="fictional-brief.pdf",
+        brief_content=b"%PDF-1.7 fictional brief",
+    )
+    assignment_b = Assignment(
+        tenant_id=student_portal["tenant_b"].id,
+        course_offering_id=student_portal["offerings"][("B", 1)].id,
+        title="Fictional isolated assignment B",
+        description="A fictional assignment.",
+        total_marks=10,
+        starts_at=now - timedelta(days=1),
+        deadline_at=now + timedelta(days=30),
+        availability="Available",
+    )
+    db_session.add_all((assignment_a, assignment_b))
+    db_session.commit()
     for route in PROTECTED_ROUTES:
+        if route == "/api/v1/me/assignments":
+            response_a = client.get(route, headers=auth_headers(token_a))
+            response_a2 = client.get(route, headers=auth_headers(token_a2))
+            response_b = client.get(route, headers=auth_headers(token_b))
+            assert (
+                response_a.status_code
+                == response_a2.status_code
+                == response_b.status_code
+                == 200
+            )
+            assert [item["id"] for item in response_a.json()["items"]] == [str(assignment_a.id)]
+            assert response_a2.json()["items"] == []
+            assert [item["id"] for item in response_b.json()["items"]] == [str(assignment_b.id)]
+            continue
+        if route == "/api/v1/me/assignments/{assignment_id}":
+            response_a = client.get(
+                route.format(assignment_id=assignment_a.id), headers=auth_headers(token_a)
+            )
+            response_a2 = client.get(
+                route.format(assignment_id=assignment_a.id), headers=auth_headers(token_a2)
+            )
+            response_b = client.get(
+                route.format(assignment_id=assignment_b.id), headers=auth_headers(token_b)
+            )
+            assert response_a.status_code == response_b.status_code == 200
+            assert response_a2.status_code == 404
+            continue
+        if route == "/api/v1/me/assignments/{assignment_id}/brief":
+            response_a = client.get(
+                route.format(assignment_id=assignment_a.id), headers=auth_headers(token_a)
+            )
+            response_a2 = client.get(
+                route.format(assignment_id=assignment_a.id), headers=auth_headers(token_a2)
+            )
+            response_b = client.get(
+                route.format(assignment_id=assignment_b.id), headers=auth_headers(token_b)
+            )
+            assert response_a.status_code == 200
+            assert response_a2.status_code == response_b.status_code == 404
+            continue
+        if route == "/api/v1/me/assignments/{assignment_id}/submission":
+            continue
         if "{id}" in route:
             path_a = route.replace("{id}", str(student_portal["enrollments"]["a1-enrolled"].id))
             path_a2 = route.replace("{id}", str(student_portal["enrollments"]["a2-owned"].id))

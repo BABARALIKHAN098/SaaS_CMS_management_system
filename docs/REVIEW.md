@@ -77,3 +77,14 @@ Copy this block for each new spec.
 - Decisions the agent made itself: timetable events belong to course offerings rather than individual dated enrollments; tenant-local wall-clock times use `TIME`; cancelled makeup classes remain visible.
 - Open issues and follow-ups: push the branch, open/merge the PR only after CI passes, and confirm clean `main`/`origin/main`.
 - Commit hash: to be added after final implementation commits.
+
+### Spec 07A: Assignments and PDF Submissions
+
+- Status: implemented and locally validated. GitHub CI and merge are pending.
+- Branch: `spec-07a-assignments`.
+- What was reviewed: migration, tenant/student ownership, PDF validation and upload/delete routes, audit logging, seed data, generated API types, student UI, accessibility, and responsive layouts.
+- Result: implemented the assignment API and student list/detail/upload/delete flows. Grading details and student-submission downloads remain out of scope.
+- Decisions the agent made itself: statuses derive from the deadline and submission row; PDF bytes stay in the database so hard deletion is atomic; assignment deadlines are UTC instants; visibility follows active enrollments; the browser test deletes its final submission so it can be rerun against the same seeded database.
+- Evidence checked: Ruff passed. Backend tests: 83 passed and 3 PostgreSQL-only tests skipped locally. Frontend lint, type check, and 26 unit tests passed. All 8 Playwright tests passed against a freshly seeded SQLite database with warmed frontend routes. Axe reported zero violations on all scanned pages.
+- Open issues and follow-ups: CI must validate the PostgreSQL constraints, assignment query plan, and migration round trip. Playwright allows additional assertion time for cold Next.js route compilation.
+- Commit hash: see the pull request history.

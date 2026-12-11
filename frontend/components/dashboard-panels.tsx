@@ -1,7 +1,7 @@
 "use client";
 
 import type { Dashboard } from "../lib/api/generated";
-import type { MakeupClassPage } from "../lib/api/client";
+import type { AssignmentPage, MakeupClassPage } from "../lib/api/client";
 import Link from "next/link";
 
 export function LoadingSkeleton() {
@@ -62,6 +62,29 @@ export function MakeupPanel({ data, status, onRetry }: { data: MakeupClassPage |
         ))}</ul>
       )}
       <Link href="/timetable">View timetable</Link>
+    </section>
+  );
+}
+
+export function AssignmentsPanel({ data, status, onRetry }: { data: AssignmentPage | null; status: "loading" | "success" | "empty" | "error" | "expired" | "not-found"; onRetry: () => void }) {
+  if (status === "loading") return <section className="panel"><LoadingSkeleton /></section>;
+  if (status === "expired") return <section className="panel"><h2>Upcoming assignments</h2><p>Your session expired. Sign in again.</p></section>;
+  if (status === "error") return <section className="panel"><h2>Upcoming assignments</h2><p>Assignments could not be loaded.</p><button className="retry" onClick={onRetry}>Retry</button></section>;
+  const items = status === "empty" ? [] : (data?.items ?? []).slice(0, 3);
+  return (
+    <section className="panel">
+      <h2>Upcoming assignments</h2>
+      {items.length === 0 ? <p>No pending assignments.</p> : (
+        <ul>{items.map((item) => (
+          <li key={item.id}>
+            <Link href={`/assignments/${encodeURIComponent(item.id)}`}>
+              <strong>{item.course_code}</strong> · {item.title}
+            </Link>
+            <span>{item.days_left === null ? "Expired" : `${item.days_left} days left`}</span>
+          </li>
+        ))}</ul>
+      )}
+      <Link href="/assignments">View assignments</Link>
     </section>
   );
 }
