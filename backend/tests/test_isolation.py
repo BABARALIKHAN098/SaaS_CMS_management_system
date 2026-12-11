@@ -27,6 +27,8 @@ PROTECTED_ROUTES = (
     "/api/v1/me/grades",
     "/api/v1/me/grades/{id}",
     "/api/v1/me/results",
+    "/api/v1/me/fees/summary",
+    "/api/v1/me/fees/ledger",
     "/api/v1/me/assignments",
     "/api/v1/me/assignments/{assignment_id}",
     "/api/v1/me/assignments/{assignment_id}/brief",

@@ -14,6 +14,7 @@ from app.assignments.models import Assignment, Submission
 from app.attendance.models import AttendanceRecord
 from app.auth.models import AuditLog, RefreshToken, User
 from app.core.config import settings
+from app.fees.models import LedgerEntry
 from app.grades.models import Assessment, AssessmentResult, CourseResult, GradeScale
 from app.tenants.models import Tenant
 from app.timetable.models import ClassSession, Exam, MakeupClass
@@ -39,6 +40,7 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
     sample_pdf_bytes = sample_pdf.getvalue()
     with Session(engine) as session, session.begin():
         for model in (
+            LedgerEntry,
             AssessmentResult,
             Assessment,
             CourseResult,
@@ -305,6 +307,23 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
                 session.add(student)
                 session.flush()
 
+                if student_index < 9:
+                    for days_ago, description, debit, credit in (
+                        (45, "Fictional tuition assessment", 3_000_000, 0),
+                        (20, "Fictional scholarship credit", 0, 500_000 + student_index * 1_000),
+                        (5, "Fictional campus services assessment", 25_000, 0),
+                    ):
+                        session.add(
+                            LedgerEntry(
+                                id=stable_id(slug, "ledger", f"{registration}:{days_ago}"),
+                                tenant_id=tenant_id,
+                                student_id=student.id,
+                                entry_date=today - timedelta(days=days_ago),
+                                description=description,
+                                debit_minor=debit,
+                                credit_minor=credit,
+                            )
+                        )
                 historical_enrollment = Enrollment(
                     id=stable_id(slug, "enrollment", f"{registration}:historical"),
                     tenant_id=tenant_id,

@@ -5,7 +5,8 @@ import { PortalIcon } from "../../components/portal-icon";
 import { PageShell } from "../../components/page-shell";
 import { AssignmentsPanel, AttendancePanel, AtRiskPanel, CoursesPanel, LoadingSkeleton, MakeupPanel } from "../../components/dashboard-panels";
 import { useAuth } from "../../components/providers";
-import { getAssignments, getDashboard, getMakeupClasses, getResults } from "../../lib/api/client";
+import { getAssignments, getDashboard, getFeeSummary, getMakeupClasses, getResults } from "../../lib/api/client";
+import { formatFee } from "../../lib/fees";
 import type { Dashboard } from "../../lib/api/generated";
 import { hasNoItems, useResource } from "../../components/use-resource";
 
@@ -15,6 +16,7 @@ export default function DashboardPage() {
   const auth = useAuth();
   const [data, setData] = useState<Dashboard | null>(null);
   const [status, setStatus] = useState<PanelStatus>("loading");
+  const fees = useResource(getFeeSummary, undefined, false, auth.status === "signed-in");
   const results = useResource(getResults, undefined, false, auth.status === "signed-in");
   const makeupLoad = useCallback(() => getMakeupClasses({ page: 1, pageSize: 3 }), []);
   const makeup = useResource(makeupLoad, hasNoItems, false, auth.status === "signed-in");
@@ -63,6 +65,7 @@ export default function DashboardPage() {
     ["Exam Datesheet", "/exams", true, "exams"],
     ["Assignments", "/assignments", true, "assignments"],
     ["Grades and Results", "/grades", true, "courses"],
+    ["Fees and Ledger", "/fees", true, "courses"],
     ["Notifications", "#", false, "notices"],
   ] as const;
 
@@ -95,6 +98,14 @@ export default function DashboardPage() {
           {results.status === "error" && <button type="button" onClick={results.retry}>Retry GPA</button>}
           {results.status === "expired" && <p>Session expired</p>}
           <a href="/results">View results</a>
+        </article>
+        <article className="panel">
+          <h2>Fee balance</h2>
+          {fees.status === "loading" && <p>Loading balance…</p>}
+          {fees.status === "success" && fees.data && <p>{formatFee(fees.data.balance_minor, fees.data.currency)}</p>}
+          {fees.status === "error" && <button type="button" onClick={fees.retry}>Retry balance</button>}
+          {fees.status === "expired" && <p>Session expired</p>}
+          <a href="/fees">View account entries</a>
         </article>
         <AttendancePanel data={data} status={status} onRetry={load} />
         <CoursesPanel data={data} status={status} onRetry={load} />
