@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -21,6 +21,8 @@ from app.academics.models import (
 from app.assignments.models import Assignment, Submission
 from app.assignments.repository import AssignmentRepository
 from app.auth.models import User
+from app.fees.models import LedgerEntry
+from app.fees.repository import LedgerRepository
 from app.grades.repository import GradeRepository
 from app.tenants.models import Tenant
 from app.timetable.models import ClassSession, Exam, MakeupClass
@@ -291,3 +293,44 @@ def test_postgresql_grades_query_plan(postgres_session):
     )
     print("PostgreSQL grades query plan:\n" + "\n".join(plan))
     assert any("Execution Time" in line for line in plan)
+
+
+def test_postgresql_ledger_query_plan(postgres_session):
+    tenant, enrollment = _tenant_enrollment(postgres_session, "ledger-plan")
+    postgres_session.add(
+        LedgerEntry(
+            tenant_id=tenant.id,
+            student_id=enrollment.student_id,
+            entry_date=date(2026, 1, 1),
+            description="Fictional ledger entry",
+            debit_minor=120001,
+        )
+    )
+    postgres_session.commit()
+    connection = postgres_session.connection()
+    executed = []
+
+    def capture(conn, cursor, statement, parameters, context, executemany):
+        executed.append((statement, parameters))
+
+    event.listen(connection, "before_cursor_execute", capture)
+    try:
+        repo = LedgerRepository(postgres_session, tenant.id)
+        assert repo.summary(enrollment.student_id)[0] == 120001
+        total, rows = repo.list_entries(enrollment.student_id, None, None, 0, 20)
+        assert total == 1
+        assert rows[0].balance_minor == 120001
+    finally:
+        event.remove(connection, "before_cursor_execute", capture)
+
+    assert len(executed) == 3
+    for statement, parameters in executed:
+        plan = (
+            connection.exec_driver_sql(
+                "EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) " + statement, parameters
+            )
+            .scalars()
+            .all()
+        )
+        print("PostgreSQL ledger query plan:\n" + "\n".join(plan))
+        assert any("Execution Time" in line for line in plan)

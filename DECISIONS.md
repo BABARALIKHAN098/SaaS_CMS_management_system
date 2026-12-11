@@ -88,3 +88,9 @@
 - Term results use non-current terms whose end date has passed in the tenant timezone. The result stores the semester number because the mapping is specific to each student's enrollment.
 - Classmate comparison uses the most recent completed term in the student's enrollment history and the same tenant and program. Only students with published, credit-bearing results count toward the configured minimum. Counts use credit-weighted totals before display rounding.
 - Seed assessment marks independently of assignment submissions. The portal scope defers transcripts and submission downloads.
+
+## Spec 09C accounts ledger
+
+- Store PKR amounts as integer minor units. A debit increases the balance owed and a credit decreases it. An opening balance can be posted as an account entry.
+- Send minor units as decimal strings in API responses to preserve their exact value in JavaScript.
+- Compute each balance over the student's full ledger by date and entry ID. Apply filters and pagination after computing the running balances.

@@ -353,3 +353,15 @@ test("demo-a opens published grades and historical results", async ({ page }) =>
   await expect(page.getByRole("heading", { name: "Classmate comparison" })).toBeVisible();
   await expectAccessible(page, "results");
 });
+
+test("demo-a views the fees ledger and filters entries", async ({ page }) => {
+  await signInAsDemoA(page);
+  await page.getByRole("link", { name: "Fees and Ledger", exact: true }).last().click();
+  await expect(page.getByRole("heading", { name: "Fees and Ledger", exact: true })).toBeVisible();
+  await expect(page.getByText("Fictional tuition assessment")).toBeVisible();
+  await expect(page.getByText("Fictional scholarship credit")).toBeVisible();
+  await expectAccessible(page, "fees and ledger");
+  await page.getByLabel("From", { exact: true }).fill("2099-01-01");
+  await page.getByRole("button", { name: "Apply dates" }).click();
+  await expect(page.getByText("No account entries match these dates.")).toBeVisible();
+});

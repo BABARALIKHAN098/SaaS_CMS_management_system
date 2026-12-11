@@ -309,3 +309,16 @@ export function getGrade(enrollmentId: string) {
 export function getResults() {
   return backendRequest<import("./schema").components["schemas"]["Results"]>("/api/v1/me/results");
 }
+
+export function getFeeSummary() {
+  return backendRequest<import("./schema").components["schemas"]["FeeSummary"]>("/api/v1/me/fees/summary");
+}
+
+export function getFeeLedger(params: { start: string; end: string; page: number; pageSize: number }) {
+  const query = new URLSearchParams({ page: String(params.page), page_size: String(params.pageSize) });
+  if (params.start) query.set("start", params.start);
+  if (params.end) query.set("end", params.end);
+  return backendRequest<import("./schema").components["schemas"]["LedgerPage"]>(
+    "/api/v1/me/fees/ledger?" + query,
+  );
+}

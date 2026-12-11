@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/api/v1/me/fees/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Fee Summary */
+        get: operations["get_fee_summary_api_v1_me_fees_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/fees/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Fee Ledger */
+        get: operations["get_fee_ledger_api_v1_me_fees_ledger_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/grades": {
         parameters: {
             query?: never;
@@ -716,6 +750,18 @@ export interface components {
             /** Items */
             items: components["schemas"]["ExamItem"][];
         };
+        /** FeeSummary */
+        FeeSummary: {
+            /**
+             * Currency
+             * @default PKR
+             */
+            currency: string;
+            /** Balance Minor */
+            balance_minor: string;
+            /** Latest Entry Date */
+            latest_entry_date: string | null;
+        };
         /** GradeDetail */
         GradeDetail: {
             /**
@@ -763,6 +809,43 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** LedgerItem */
+        LedgerItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Entry Date
+             * Format: date
+             */
+            entry_date: string;
+            /** Description */
+            description: string;
+            /** Debit Minor */
+            debit_minor: string;
+            /** Credit Minor */
+            credit_minor: string;
+            /** Balance Minor */
+            balance_minor: string;
+        };
+        /** LedgerPage */
+        LedgerPage: {
+            /**
+             * Currency
+             * @default PKR
+             */
+            currency: string;
+            /** Items */
+            items: components["schemas"]["LedgerItem"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -1033,6 +1116,73 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_fee_summary_api_v1_me_fees_summary_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeeSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_fee_ledger_api_v1_me_fees_ledger_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_grades_api_v1_me_grades_get: {
         parameters: {
             query?: never;

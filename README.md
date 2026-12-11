@@ -148,3 +148,10 @@ Use the Grades and Results tile to open current-term courses and their published
 - `GET /api/v1/me/grades`
 - `GET /api/v1/me/grades/{enrollment_id}`
 - `GET /api/v1/me/results`
+
+## Student fees and ledger
+
+Open Fees and Ledger from the dashboard for the current balance and dated account entries. Date filters select which entries appear. The running balance on an entry still includes preceding activity.
+
+- `GET /api/v1/me/fees/summary`
+- `GET /api/v1/me/fees/ledger`

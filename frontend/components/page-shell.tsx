@@ -8,7 +8,7 @@ import { TenantMark } from "./tenant-mark";
 import { useAuth, useTheme } from "./providers";
 
 const navigation = [
-  { label: "Student portal", links: [["/dashboard", "Home"], ["/profile", "Profile"]] },
+  { label: "Student portal", links: [["/dashboard", "Home"], ["/profile", "Profile"], ["/fees", "Fees and Ledger"]] },
   { label: "Learning", links: [["/courses", "Courses"], ["/assignments", "Assignments"], ["/grades", "Grades"], ["/results", "Results"], ["/attendance", "Attendance"], ["/exams", "Exams"], ["/timetable", "Timetable"]] },
 ];
 

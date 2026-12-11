@@ -111,3 +111,13 @@ Copy this block for each new spec.
 - Discovery Note: [Grades and Results](discovery/grades.md).
 - Isolation proof: removing the base tenant filter failed the cross-tenant repository assertion. Removing the grades ownership filter failed the route suite with an extra enrollment. Both filters were restored.
 - Local demo HTTP timings over five requests each on SQLite averaged 62.4 ms for grades, 28.0 ms for grade detail, and 48.7 ms for results. PostgreSQL EXPLAIN is configured in CI.
+
+### Spec 09C: Fees and Accounts Ledger
+
+- Part B merged through PR #7 at `b18cfa2` after backend, frontend, PostgreSQL, and Playwright CI passed.
+- Branch: `spec-09c-fees`.
+- Discovery Note: [Fees and Accounts Ledger](discovery/fees.md).
+- Scope: read-only PKR ledger with exact minor units, date filters, pagination, and running balances computed from account entries.
+- Local verification: eight targeted backend tests, frontend lint and type checking, and 35 frontend tests passed. The fees Playwright journey passed with zero axe violations.
+- Isolation proof: the base tenant-filter mutation failed the cross-tenant repository test. The fee ownership mutation changed the balance and failed the ledger test. Both were restored.
+- Query counts excluding authentication: one summary query and two ledger queries. Local SQLite demo requests averaged 16.6 ms and 34.7 ms respectively across five requests per endpoint. PostgreSQL EXPLAIN is configured in CI.
