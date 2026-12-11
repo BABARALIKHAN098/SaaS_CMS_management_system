@@ -31,7 +31,8 @@ describe("API client", () => {
     });
 
     expect(fetchMock).toHaveBeenCalled();
-    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer memory-only-token");
+    expect(new Headers(fetchMock.mock.calls[0][1].headers).get("Authorization"))
+      .toBe("Bearer memory-only-token");
   });
 
   it("never exposes a token through local or session storage", () => {

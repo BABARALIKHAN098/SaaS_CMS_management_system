@@ -6,6 +6,10 @@ import { ApiClientError } from "../lib/api/client";
 export type ResourceStatus = "loading" | "success" | "empty" | "error" | "expired" | "not-found";
 const neverEmpty = () => false;
 
+export function hasNoItems<T extends { items: unknown[] }>(result: T) {
+  return result.items.length === 0;
+}
+
 export function useResource<T>(
   load: () => Promise<T>,
   isEmpty: (data: T) => boolean = neverEmpty,

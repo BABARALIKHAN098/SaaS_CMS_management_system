@@ -22,6 +22,7 @@ export function PageShell({ children }: { children: ReactNode }) {
           <Link href="/attendance">Attendance</Link>
           <Link href="/timetable">Timetable</Link>
           <Link href="/exams">Exams</Link>
+          <Link href="/assignments">Assignments</Link>
           <Link href="/profile">Profile</Link>
         </nav>
         <div className="account">

@@ -2,12 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { PageShell } from "../../components/page-shell";
-import { AttendancePanel, AtRiskPanel, CoursesPanel, LoadingSkeleton, MakeupPanel } from "../../components/dashboard-panels";
+import { AssignmentsPanel, AttendancePanel, AtRiskPanel, CoursesPanel, LoadingSkeleton, MakeupPanel } from "../../components/dashboard-panels";
 import { useAuth } from "../../components/providers";
-import { getDashboard, getMakeupClasses } from "../../lib/api/client";
+import { getAssignments, getDashboard, getMakeupClasses } from "../../lib/api/client";
 import type { Dashboard } from "../../lib/api/generated";
-import type { MakeupClassPage } from "../../lib/api/client";
-import { useResource } from "../../components/use-resource";
+import { hasNoItems, useResource } from "../../components/use-resource";
 
 type PanelStatus = "loading" | "success" | "error";
 
@@ -16,7 +15,12 @@ export default function DashboardPage() {
   const [data, setData] = useState<Dashboard | null>(null);
   const [status, setStatus] = useState<PanelStatus>("loading");
   const makeupLoad = useCallback(() => getMakeupClasses({ page: 1, pageSize: 3 }), []);
-  const makeup = useResource(makeupLoad, (result: MakeupClassPage) => result.items.length === 0, false, auth.status === "signed-in");
+  const makeup = useResource(makeupLoad, hasNoItems, false, auth.status === "signed-in");
+  const assignmentsLoad = useCallback(
+    () => getAssignments({ status: "pending", page: 1, pageSize: 3 }),
+    [],
+  );
+  const assignments = useResource(assignmentsLoad, hasNoItems, false, auth.status === "signed-in");
 
   const load = useCallback(async () => {
     setStatus("loading");
@@ -55,6 +59,7 @@ export default function DashboardPage() {
     ["My Profile", "/profile", true],
     ["Class Timetable", "/timetable", true],
     ["Exam Datesheet", "/exams", true],
+    ["Assignments", "/assignments", true],
     ["Notifications", "#", false],
   ] as const;
 
@@ -84,6 +89,7 @@ export default function DashboardPage() {
         <CoursesPanel data={data} status={status} onRetry={load} />
         <AtRiskPanel data={data} status={status} onRetry={load} />
         <MakeupPanel data={makeup.data} status={makeup.status} onRetry={makeup.retry} />
+        <AssignmentsPanel data={assignments.data} status={assignments.status} onRetry={assignments.retry} />
       </section>
     </PageShell>
   );

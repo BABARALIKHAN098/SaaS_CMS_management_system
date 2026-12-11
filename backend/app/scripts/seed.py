@@ -1,12 +1,15 @@
 from datetime import UTC, date, datetime, time, timedelta
+from io import BytesIO
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from argon2 import PasswordHasher
+from pypdf import PdfWriter
 from sqlalchemy import create_engine, delete
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from app.academics.models import Course, CourseOffering, Enrollment, Program, Student, Term
+from app.assignments.models import Assignment, Submission
 from app.attendance.models import AttendanceRecord
 from app.auth.models import AuditLog, RefreshToken, User
 from app.core.config import settings
@@ -27,8 +30,15 @@ def stable_id(tenant_slug: str, kind: str, value: str) -> UUID:
 def seed_demo_data(engine: Engine, demo_password: str) -> None:
     today = date.today()
     hasher = PasswordHasher()
+    pdf_writer = PdfWriter()
+    pdf_writer.add_blank_page(width=72, height=72)
+    sample_pdf = BytesIO()
+    pdf_writer.write(sample_pdf)
+    sample_pdf_bytes = sample_pdf.getvalue()
     with Session(engine) as session, session.begin():
         for model in (
+            Submission,
+            Assignment,
             Exam,
             MakeupClass,
             ClassSession,
@@ -122,6 +132,36 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
                 )
                 offerings.append(offering)
                 session.add(offering)
+            session.flush()
+
+            assignments = {}
+            for index, offering in enumerate(offerings[:4]):
+                assignment = Assignment(
+                    id=stable_id(slug, "assignment", f"{offering.id}:brief"),
+                    tenant_id=tenant_id,
+                    course_offering_id=offering.id,
+                    title=f"Fictional Course Brief {index + 1}",
+                    description="Analyze a fictional case using course concepts.",
+                    assignment_type=("assignment", "quiz", "project", "assignment")[index],
+                    total_marks=20 + index * 5,
+                    starts_at=datetime.combine(
+                        today - timedelta(days=30 if index == 3 else 7),
+                        time.min,
+                        tzinfo=UTC,
+                    ),
+                    deadline_at=datetime.combine(
+                        today + timedelta(days=14 + index * 7)
+                        if index < 3
+                        else today - timedelta(days=7),
+                        time.min,
+                        tzinfo=UTC,
+                    ),
+                    availability="Available to enrolled students",
+                    brief_file_name="fictional-assignment-brief.pdf" if index == 0 else None,
+                    brief_content=sample_pdf_bytes if index == 0 else None,
+                )
+                assignments[offering.id] = assignment
+                session.add(assignment)
             session.flush()
 
             for index, offering in enumerate(offerings):
@@ -240,6 +280,23 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
                     )
                     session.add(enrollment)
                     session.flush()
+                    if student_index == 0 and course_index in (1, 2):
+                        assignment = assignments[offering.id]
+                        session.add(
+                            Submission(
+                                id=stable_id(
+                                    slug, "submission", f"{registration}:{assignment.id}"
+                                ),
+                                tenant_id=tenant_id,
+                                assignment_id=assignment.id,
+                                enrollment_id=enrollment_id,
+                                course_offering_id=offering.id,
+                                file_name="fictional-course-brief.pdf",
+                                file_size=len(sample_pdf_bytes),
+                                file_content=sample_pdf_bytes,
+                                status="submitted" if course_index == 1 else "graded",
+                            )
+                        )
 
                     for attendance_index in range(20):
                         below_minimum = student_index < 2 and course_index == 0

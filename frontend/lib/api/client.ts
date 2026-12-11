@@ -1,5 +1,7 @@
 import type {
   ApiError,
+  AssignmentItem,
+  AssignmentList,
   AttendanceRecordPage,
   AttendanceSummaryPage,
   Dashboard,
@@ -8,6 +10,7 @@ import type {
   MeProfile,
   PublicTenantBranding,
   PublicTheme,
+  SubmissionReceipt,
 } from "../api/generated";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -34,28 +37,13 @@ export class ApiClientError extends Error {
   }
 }
 
-async function parseResponse<T>(response: Response): Promise<T> {
-  if (!response.ok) {
-    let error: ApiError;
-    try {
-      error = await response.json() as ApiError;
-    } catch {
-      error = { code: "request_failed", message: "Request failed", request_id: "unknown" };
-    }
-    throw new ApiClientError(error);
-  }
-  return response.json() as Promise<T>;
-}
-
-async function backendRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const makeRequest = () => fetch(`${API_URL}${path}`, {
-    ...init,
-    headers: {
-      ...(init.headers ?? {}),
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-      "Content-Type": "application/json",
-    },
-  });
+async function authenticatedFetch(path: string, init: RequestInit = {}, contentType?: string) {
+  const makeRequest = () => {
+    const requestHeaders = new Headers(init.headers);
+    if (accessToken) requestHeaders.set("Authorization", `Bearer ${accessToken}`);
+    if (contentType) requestHeaders.set("Content-Type", contentType);
+    return fetch(`${API_URL}${path}`, { ...init, headers: requestHeaders });
+  };
   let response = await makeRequest();
   if (response.status === 401) {
     try {
@@ -68,7 +56,25 @@ async function backendRequest<T>(path: string, init: RequestInit = {}): Promise<
       }
     }
   }
-  return parseResponse<T>(response);
+  return response;
+}
+
+async function parseResponse<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    let error: ApiError;
+    try {
+      error = await response.json() as ApiError;
+    } catch {
+      error = { code: "request_failed", message: "Request failed", request_id: "unknown" };
+    }
+    throw new ApiClientError(error);
+  }
+  if (response.status === 204) return undefined as T;
+  return response.json() as Promise<T>;
+}
+
+async function backendRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return parseResponse<T>(await authenticatedFetch(path, init, "application/json"));
 }
 
 export async function getPublicBranding(slug: string) {
@@ -191,6 +197,62 @@ export function getMakeupClasses(params: { page: number; pageSize: number }) {
 export function getExams(examType?: "mid_term" | "final_term") {
   const query = examType ? `?exam_type=${encodeURIComponent(examType)}` : "";
   return backendRequest<ExamPage>(`/api/v1/me/exams${query}`);
+}
+
+export type AssignmentStatus = AssignmentItem["status"];
+export type AssignmentPage = AssignmentList;
+
+export async function getAssignments(params: {
+  status?: AssignmentStatus | "";
+  course?: string;
+  page: number;
+  pageSize: number;
+}) {
+  const query = new URLSearchParams({
+    page: String(params.page),
+    page_size: String(params.pageSize),
+  });
+  if (params.status) query.set("status", params.status);
+  if (params.course) query.set("course", params.course);
+  return backendRequest<AssignmentPage>(`/api/v1/me/assignments?${query}`);
+}
+
+export function getAssignment(id: string) {
+  return backendRequest<AssignmentItem>(
+    `/api/v1/me/assignments/${encodeURIComponent(id)}`
+  );
+}
+
+export async function uploadAssignmentSubmission(id: string, file: File) {
+  const form = new FormData();
+  form.append("file", file);
+  const response = await authenticatedFetch(
+    `/api/v1/me/assignments/${encodeURIComponent(id)}/submission`,
+    { method: "POST", body: form }
+  );
+  return parseResponse<SubmissionReceipt>(response);
+}
+
+export async function deleteAssignmentSubmission(id: string) {
+  const response = await authenticatedFetch(
+    `/api/v1/me/assignments/${encodeURIComponent(id)}/submission`,
+    { method: "DELETE" }
+  );
+  if (!response.ok) return parseResponse<void>(response);
+}
+
+export async function downloadAssignmentBrief(id: string) {
+  const response = await authenticatedFetch(
+    `/api/v1/me/assignments/${encodeURIComponent(id)}/brief`
+  );
+  if (!response.ok) return parseResponse<void>(response);
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = "assignment-brief.pdf";
+  link.click();
+  URL.revokeObjectURL(objectUrl);
 }
 
 export async function login(

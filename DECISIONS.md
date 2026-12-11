@@ -55,3 +55,17 @@
 - The day endpoint defaults to the tenant-timezone date using `datetime.now(UTC).astimezone(ZoneInfo(...))`, not `datetime.utcnow()`.
 - The timetable and datesheet repositories include only enrolled courses in the tenant's current term.
 - Automatic absence after missed faculty attendance remains a future Faculty Portal requirement.
+
+## 2026-12-05 - Assignments and PDF submissions
+
+- Assignment visibility is based on the signed-in student's enrolled offerings, without accepting tenant or student IDs from request input. Foreign tenant and non-enrolled student assignment IDs use the same 404 behavior.
+- Assignment state is computed at read time: a stored graded/submitted submission wins; otherwise the state is `expired` at or after the deadline and `pending` before it. No `overdue` status is used.
+- Assignment start and deadline timestamps are UTC-aware instants. Submission is not open before `starts_at`; equality with `deadline_at` is closed.
+- Kept PDF bytes in the submissions and brief fields so hard deletion removes a submission file and row in the same transaction. Submission rows store file metadata only, not submitted text. Brief files are served only through an enrolled-student endpoint with attachment disposition and `X-Content-Type-Options: nosniff`.
+- Used `filetype` for byte-content type detection and `pypdf` strict parsing plus catalog/action traversal to reject encrypted, malformed, JavaScript, launch-action, and embedded-file PDFs. The client MIME type and extension are not trusted.
+- The backend clock is injected through a callable `Clock` dependency, which allows exact boundary tests without wall-clock sleeps.
+- Use hard deletes for replaceable submissions: deleting removes the submission row and PDF bytes, then a new upload creates a fresh row. The unique `(tenant_id, assignment_id, enrollment_id)` constraint therefore remains effective. Upload and delete audit rows are retained separately.
+- Store one submission per tenant/assignment/enrollment. Both assignment and enrollment references include tenant and course offering keys so a submission cannot cross tenants or courses.
+- Keep grading display and submitted-file download out of this implementation until confirmed; the schema reserves only the submitted/graded workflow state needed to prevent deletion of graded work.
+- Seed four stable fictional assignments per demo tenant to demonstrate pending, submitted, graded, and expired states, with one available brief and deterministic PDF submissions. Assignment list filtering and pagination use fixed count/list queries and are restricted to enrolled offerings in the current term.
+- SQLite migration tests enforce the upload-limit range with insert/update triggers because SQLite cannot add the needed `CHECK` constraint in place without rebuilding the referenced tenant table. PostgreSQL uses a named database `CHECK` constraint, covered by the PostgreSQL-specific test.

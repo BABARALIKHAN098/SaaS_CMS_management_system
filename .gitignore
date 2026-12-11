@@ -14,3 +14,4 @@ frontend/out/
 backend/.alembic/
 backend/portal.db
 backend/tests/*.db
+frontend/test-results/

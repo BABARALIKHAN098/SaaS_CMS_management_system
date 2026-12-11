@@ -8,6 +8,7 @@ from app.academics.models import (
     Student,
     Term,
 )
+from app.assignments.models import Assignment, Submission
 from app.attendance.models import AttendanceRecord
 from app.auth.models import User
 from app.scripts.seed import seed_demo_data
@@ -27,6 +28,8 @@ def row_counts(session, tenant_id):
         ClassSession,
         MakeupClass,
         Exam,
+        Assignment,
+        Submission,
         AttendanceRecord,
     )
     return {
@@ -57,9 +60,25 @@ def test_seed_rebuilds_expected_rows_for_both_tenants(db_session):
         "class_sessions": 19,
         "makeup_classes": 4,
         "exams": 14,
+        "assignments": 4,
+        "submissions": 2,
     }
     assert counts == {"demo-a": expected, "demo-b": expected}
     for tenant in tenants:
+        submissions = db_session.scalars(
+            select(Submission).where(Submission.tenant_id == tenant.id)
+        ).all()
+        assert {submission.status for submission in submissions} == {"submitted", "graded"}
+        assert all(submission.file_content.startswith(b"%PDF-") for submission in submissions)
+        tenant_assignments = db_session.scalars(
+            select(Assignment).where(Assignment.tenant_id == tenant.id)
+        ).all()
+        assert {assignment.assignment_type for assignment in tenant_assignments} == {
+            "assignment",
+            "quiz",
+            "project",
+        }
+        assert sum(assignment.brief_content is not None for assignment in tenant_assignments) == 1
         students = db_session.scalars(select(Student).where(Student.tenant_id == tenant.id)).all()
         below_minimum = 0
         for student in students:

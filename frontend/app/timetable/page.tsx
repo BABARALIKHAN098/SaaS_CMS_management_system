@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { BackLink, ErrorState, LoadingState, SessionExpiredState, usePageTitle } from "../../components/page-states";
 import { PageShell } from "../../components/page-shell";
 import { useAuth } from "../../components/providers";
-import { useResource } from "../../components/use-resource";
+import { hasNoItems, useResource } from "../../components/use-resource";
 import { MakeupSection, TimetableDayView, TimetableWeekView } from "../../components/timetable-content";
 import { getMakeupClasses, getTimetableDay, getTimetableWeek } from "../../lib/api/client";
 
@@ -26,9 +26,9 @@ export default function TimetablePage() {
   const weekLoad = useCallback(() => getTimetableWeek(), []);
   const dayLoad = useCallback(() => getTimetableDay(date), [date]);
   const makeupLoad = useCallback(() => getMakeupClasses({ page: makeupPage, pageSize }), [makeupPage]);
-  const week = useResource(weekLoad, (result) => result.items.length === 0, false, auth.status === "signed-in" && view === "week");
-  const day = useResource(dayLoad, (result) => result.items.length === 0, false, auth.status === "signed-in" && view === "day");
-  const makeup = useResource(makeupLoad, (result) => result.items.length === 0, false, auth.status === "signed-in");
+  const week = useResource(weekLoad, hasNoItems, false, auth.status === "signed-in" && view === "week");
+  const day = useResource(dayLoad, hasNoItems, false, auth.status === "signed-in" && view === "day");
+  const makeup = useResource(makeupLoad, hasNoItems, false, auth.status === "signed-in");
 
   const shiftDate = (amount: number) => {
     const next = new Date(`${date}T12:00:00`);

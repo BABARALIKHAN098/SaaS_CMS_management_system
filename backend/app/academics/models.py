@@ -111,6 +111,9 @@ class Enrollment(UUIDPrimaryKey, Timestamped, Base):
             "tenant_id", "student_id", "course_offering_id", name="uq_enrollments_student_offering"
         ),
         UniqueConstraint("tenant_id", "id", name="uq_enrollments_tenant_id_id"),
+        UniqueConstraint(
+            "tenant_id", "id", "course_offering_id", name="uq_enrollments_tenant_id_offering"
+        ),
         CheckConstraint(
             "status IN ('enrolled', 'dropped', 'completed')", name="ck_enrollments_status"
         ),

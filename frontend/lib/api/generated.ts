@@ -11,4 +11,7 @@ export type AttendanceSummaryPage = components["schemas"]["AttendanceSummaryPage
 export type AttendanceSummaryItem = components["schemas"]["AttendanceSummaryItem"];
 export type AttendanceRecordPage = components["schemas"]["AttendanceRecordPage"];
 export type AttendanceRecordItem = components["schemas"]["AttendanceRecordItem"];
+export type AssignmentItem = components["schemas"]["AssignmentItem"];
+export type AssignmentList = components["schemas"]["AssignmentList"];
+export type SubmissionReceipt = components["schemas"]["SubmissionReceipt"];
 export type ApiError = components["schemas"]["ErrorResponse"];
