@@ -47,7 +47,7 @@ test("demo-a student completes the courses, attendance, and profile journey", as
   await expectAccessible(page, "enrolled courses");
 
   await page.getByLabel("Status").selectOption("completed");
-  await expect(page.getByRole("link", { name: /FIC101/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Nothing here yet" })).toBeVisible();
   await page.getByLabel("Status").selectOption("enrolled");
   const firstCourse = page.getByRole("link", { name: /FIC101/ }).first();
   await expect(firstCourse).toBeVisible();
