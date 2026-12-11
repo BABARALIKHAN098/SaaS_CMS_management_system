@@ -345,3 +345,42 @@ export function markNotificationRead(id: string) {
     { method: "POST" },
   );
 }
+
+type ServicesSchemas = import("./schema").components["schemas"];
+
+export function getEnabledModules() {
+  return backendRequest<ServicesSchemas["EnabledModules"]>("/api/v1/me/modules");
+}
+
+export function getHelpTickets(page: number) {
+  return backendRequest<ServicesSchemas["TicketList"]>("/api/v1/me/help-desk/tickets?page=" + page);
+}
+
+export function createHelpTicket(payload: ServicesSchemas["TicketInput"]) {
+  return backendRequest<ServicesSchemas["TicketItem"]>("/api/v1/me/help-desk/tickets", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getHelpTicket(id: string) {
+  return backendRequest<ServicesSchemas["TicketDetail"]>(
+    "/api/v1/me/help-desk/tickets/" + encodeURIComponent(id),
+  );
+}
+
+export function replyToHelpTicket(id: string, body: string) {
+  return backendRequest<ServicesSchemas["ReplyItem"]>(
+    "/api/v1/me/help-desk/tickets/" + encodeURIComponent(id) + "/messages",
+    { method: "POST", body: JSON.stringify({ body }) },
+  );
+}
+
+export function searchLibrary(query: string, page: number) {
+  const params = new URLSearchParams({ q: query, page: String(page) });
+  return backendRequest<ServicesSchemas["BookList"]>("/api/v1/me/library/search?" + params);
+}
+
+export function getOfficeContacts() {
+  return backendRequest<ServicesSchemas["OfficeList"]>("/api/v1/me/contacts");
+}

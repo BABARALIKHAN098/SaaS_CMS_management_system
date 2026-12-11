@@ -6,14 +6,17 @@ import { useRef, useState, type ReactNode } from "react";
 import { ColorModeToggle } from "./color-mode-toggle";
 import { NotificationsMenu } from "./notifications-menu";
 import { TenantMark } from "./tenant-mark";
+import { getEnabledModules } from "../lib/api/client";
+import { useResource } from "./use-resource";
 import { useAuth, useTheme } from "./providers";
 
 const navigation = [
   { label: "Student portal", links: [["/dashboard", "Home"], ["/profile", "Profile"], ["/fees", "Fees and Ledger"], ["/events", "Events"], ["/announcements", "Announcements"]] },
+  { label: "Services", links: [["/help-desk", "Help Desk"], ["/contacts", "Office Contacts"], ["/library", "Library Search"]] },
   { label: "Learning", links: [["/courses", "Courses"], ["/assignments", "Assignments"], ["/grades", "Grades"], ["/results", "Results"], ["/attendance", "Attendance"], ["/exams", "Exams"], ["/timetable", "Timetable"]] },
 ];
 
-function Navigation({ onNavigate }: { onNavigate?: () => void }) {
+function Navigation({ onNavigate, libraryEnabled }: { onNavigate?: () => void; libraryEnabled: boolean }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Primary navigation" className="portal-navigation">
@@ -37,6 +40,8 @@ export function PageShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const parent = navigation.flatMap(({ links }) => links).find(([href]) => pathname.startsWith(href + "/"));
   const theme = useTheme();
+  const modules = useResource(getEnabledModules, undefined, false, auth.status === "signed-in");
+  const libraryEnabled = modules.data?.enabled.includes("library") ?? false;
   const [navigationOpen, setNavigationOpen] = useState(true);
   const drawer = useRef<HTMLDialogElement>(null);
   const account = useRef<HTMLDialogElement>(null);
@@ -57,7 +62,7 @@ export function PageShell({ children }: { children: ReactNode }) {
         </button>
       </header>
       <div className="portal-layout">
-        <aside id="desktop-navigation" className="desktop-navigation" hidden={!navigationOpen}><Navigation /></aside>
+        <aside id="desktop-navigation" className="desktop-navigation" hidden={!navigationOpen}><Navigation libraryEnabled={libraryEnabled} /></aside>
         <main className="page-content" id="main-content">
           {parent && <nav className="breadcrumbs" aria-label="Breadcrumb"><Link href="/dashboard">Home</Link><span aria-hidden="true"> / </span><Link href={parent[0]}>{parent[1]}</Link></nav>}
           {children}
@@ -65,7 +70,7 @@ export function PageShell({ children }: { children: ReactNode }) {
       </div>
       <dialog ref={drawer} className="mobile-navigation" aria-label="Student portal menu">
         <button type="button" className="button button-secondary" onClick={() => drawer.current?.close()}>Close menu</button>
-        <Navigation onNavigate={() => drawer.current?.close()} />
+        <Navigation libraryEnabled={libraryEnabled} onNavigate={() => drawer.current?.close()} />
       </dialog>
       <dialog ref={account} className="account-dialog" aria-label="Account">
         {auth.profile && <p>{auth.profile.full_name}</p>}

@@ -130,3 +130,13 @@ Copy this block for each new spec.
 - Isolation proof: the base tenant-filter mutation exposed a foreign event in the route test, and the notification ownership mutation caused an incorrect unread count. Both mutations were restored.
 - Query counts excluding authentication: one each for the event list, detail, and announcements, and two for the inbox. Local SQLite read averages were 36.3 ms, 31.2 ms, 32.6 ms, and 106.5 ms respectively. PostgreSQL EXPLAIN is configured in CI.
 - Local verification: seven targeted backend tests passed. The frontend regression suite and the new plain-text announcement test passed. The events, detail, and announcements axe scans reported zero violations after the notification button's visible and accessible labels were aligned.
+
+### Spec 09E: Student Services
+
+- Part D merged through PR #9 at `6aef1ab` after all CI checks passed.
+- Branch: `spec-09e-services`.
+- Discovery Note: [Student Services](discovery/services.md).
+- Scope: Help Desk, Library Search, Office Contacts, and backend-enforced tenant module settings.
+- Local verification: eight targeted backend tests, 36 frontend tests, and the Student Services browser journey passed. Axe reported zero violations on the ticket, Help Desk, Library Search, and Office Contacts pages.
+- Isolation proof: the base tenant filter mutation failed the shared cross-tenant test. The ticket ownership mutation allowed another student to open a ticket and failed the ownership assertion. Both mutations were restored.
+- Query counts excluding authentication: one each for the ticket list and contacts, two for ticket detail and library search. Local SQLite HTTP averages were 13.2 ms for the ticket list, 15.9 ms for library search, and 12.8 ms for contacts. PostgreSQL EXPLAIN is configured in CI.

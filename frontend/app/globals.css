@@ -359,3 +359,23 @@ input, select, textarea { color: var(--text); accent-color: var(--brand-text); }
 @media (max-width: 640px) {
   .notifications-toggle { max-inline-size: 6rem; font-size: var(--type-sm); }
 }
+
+.service-form {
+  display: grid;
+  max-inline-size: 40rem;
+  gap: var(--space-2);
+}
+
+.service-form :is(input, textarea) {
+  inline-size: 100%;
+  padding: var(--space-2);
+  background: var(--surface);
+  color: var(--text);
+  border: var(--border-width) solid var(--control-border);
+  border-radius: var(--radius-sm);
+}
+
+.service-form button {
+  min-block-size: 44px;
+  justify-self: start;
+}

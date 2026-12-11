@@ -100,3 +100,9 @@
 - Published upcoming results include ongoing events until the event end time. Event timestamps are serialized in UTC and displayed in the tenant timezone.
 - An announcement can target the entire tenant, a program, or an actively enrolled course offering. Announcements and notifications render as plain text.
 - Notifications are portal-only. Marking a notification read preserves the original read time on repeated requests. The student sees only their own notifications and unread count.
+
+## Spec 09E student services
+
+- Ticket creation is limited to five tickets in a rolling hour for a student. PostgreSQL row locking serializes creation and protects replies from a concurrent status change.
+- Library Search is enabled per tenant through the module settings. Searches use case-insensitive literal prefixes for title, author, and ISBN. Results stay within the verified student's tenant.
+- Staff replies and office contacts use fictional demo data.

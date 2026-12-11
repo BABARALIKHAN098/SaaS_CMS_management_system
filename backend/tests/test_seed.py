@@ -19,6 +19,7 @@ from app.fees.models import LedgerEntry
 from app.grades.models import Assessment, AssessmentResult, CourseResult, GradeScale
 from app.grades.repository import GradeRepository
 from app.scripts.seed import seed_demo_data
+from app.services.models import HelpMessage, HelpTicket, LibraryItem, OfficeContact, TenantModule
 from app.tenants.models import Tenant
 from app.timetable.models import ClassSession, Exam, MakeupClass
 
@@ -42,6 +43,11 @@ def row_counts(session, tenant_id):
         CampusEvent,
         Announcement,
         Notification,
+        HelpTicket,
+        HelpMessage,
+        LibraryItem,
+        OfficeContact,
+        TenantModule,
         Assessment,
         AssessmentResult,
         CourseResult,
@@ -85,6 +91,11 @@ def test_seed_rebuilds_expected_rows_for_both_tenants(db_session):
         "events": 1,
         "announcements": 1,
         "notifications": 1,
+        "help_tickets": 1,
+        "help_ticket_messages": 1,
+        "library_items": 1,
+        "office_contacts": 1,
+        "tenant_modules": 1,
     }
     assert counts == {"demo-a": expected, "demo-b": expected}
     for tenant in tenants:

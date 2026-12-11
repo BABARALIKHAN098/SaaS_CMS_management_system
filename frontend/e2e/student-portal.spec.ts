@@ -385,3 +385,31 @@ test("demo-a checks events, announcements, and the notification inbox", async ({
   await expect(page.getByRole("heading", { name: "Fictional orientation notice" })).toBeVisible();
   await expectAccessible(page, "announcements");
 });
+
+test("demo-a uses the help desk, library, and office contacts", async ({ page }) => {
+  await signInAsDemoA(page);
+  const navigation = page.getByRole("navigation", { name: "Primary navigation" });
+  await navigation.getByRole("link", { name: "Help Desk" }).click();
+  await page.getByRole("link", { name: "Fictional enrollment question" }).click();
+  await expect(page.getByText("Open Enrolled Courses from your dashboard.")).toBeVisible();
+  await expectAccessible(page, "help desk ticket");
+  await navigation.getByRole("link", { name: "Help Desk" }).click();
+  await expectAccessible(page, "help desk");
+  const subject = "Browser test ticket " + Date.now();
+  await page.getByLabel("Category", { exact: true }).fill("Student records");
+  await page.getByLabel("Subject", { exact: true }).fill(subject);
+  await page.getByLabel("Description", { exact: true }).fill("Fictional browser test question.");
+  await page.getByRole("button", { name: "Create ticket", exact: true }).click();
+  await page.getByRole("link", { name: subject, exact: true }).click();
+  await page.getByLabel("Reply", { exact: true }).fill("Fictional browser test reply.");
+  await page.getByRole("button", { name: "Send reply", exact: true }).click();
+  await expect(page.getByText("Fictional browser test reply.")).toBeVisible();
+  await navigation.getByRole("link", { name: "Library Search" }).click();
+  await page.getByLabel("Title, author, or ISBN").fill("Fictional Guide");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Fictional Guide to Campus Research" })).toBeVisible();
+  await expectAccessible(page, "library search");
+  await navigation.getByRole("link", { name: "Office Contacts" }).click();
+  await expect(page.getByRole("heading", { name: "Fictional Registrar Office" })).toBeVisible();
+  await expectAccessible(page, "office contacts");
+});
