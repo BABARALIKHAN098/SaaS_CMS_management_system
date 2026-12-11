@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { PortalIcon } from "../../components/portal-icon";
 import { PageShell } from "../../components/page-shell";
 import { AssignmentsPanel, AttendancePanel, AtRiskPanel, CoursesPanel, LoadingSkeleton, MakeupPanel } from "../../components/dashboard-panels";
 import { useAuth } from "../../components/providers";
@@ -54,13 +55,13 @@ export default function DashboardPage() {
   if (auth.status !== "signed-in") return <main className="page-content"><LoadingSkeleton /></main>;
 
   const tiles = [
-    ["Enrolled Courses", "/courses", true],
-    ["My Attendance", "/attendance", true],
-    ["My Profile", "/profile", true],
-    ["Class Timetable", "/timetable", true],
-    ["Exam Datesheet", "/exams", true],
-    ["Assignments", "/assignments", true],
-    ["Notifications", "#", false],
+    ["Enrolled Courses", "/courses", true, "courses"],
+    ["My Attendance", "/attendance", true, "attendance"],
+    ["My Profile", "/profile", true, "profile"],
+    ["Class Timetable", "/timetable", true, "timetable"],
+    ["Exam Datesheet", "/exams", true, "exams"],
+    ["Assignments", "/assignments", true, "assignments"],
+    ["Notifications", "#", false, "notices"],
   ] as const;
 
   return (
@@ -75,9 +76,9 @@ export default function DashboardPage() {
       </header>
 
       <section className="tile-grid" aria-label="Campus modules">
-        {tiles.map(([label, href, enabled]) => (
+        {tiles.map(([label, href, enabled, icon]) => (
           <a key={label} className={`module-tile ${enabled ? "" : "disabled"}`} href={enabled ? href : undefined} aria-disabled={!enabled} tabIndex={enabled ? 0 : -1}>
-            <span className="tile-icon" aria-hidden="true">□</span>
+            <span className="tile-icon"><PortalIcon name={icon} /></span>
             <strong>{label}</strong>
             {!enabled && <small>Coming soon</small>}
           </a>

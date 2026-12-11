@@ -271,3 +271,69 @@ test("course filters, row links, and pagination controls are keyboard reachable 
   expect([...reached].sort()).toEqual([...targets].sort());
   expect(focusRings.every(Boolean)).toBe(true);
 });
+
+test("theme follows the operating system and preserves overrides across reloads", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.goto("/login");
+  const root = page.locator("html");
+  await expect(root).toHaveCSS("color-scheme", "light dark");
+  await expect(page.locator(".login-panel")).toHaveCSS("background-color", "rgb(23, 34, 51)");
+  await expectAccessible(page, "dark login");
+  await signInAsDemoA(page);
+  const toggle = page.getByRole("button", { name: "Dark mode" });
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expectAccessible(page, "dark dashboard");
+  await toggle.click();
+  await expect(root).toHaveAttribute("data-color-mode", "light");
+  await page.reload();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(root).toHaveCSS("color-scheme", "light");
+  const skeletonMotion = await page.evaluate(() => {
+    const skeleton = document.createElement("div");
+    skeleton.className = "skeleton";
+    document.body.append(skeleton);
+    const animation = getComputedStyle(skeleton).animationName;
+    skeleton.remove();
+    return animation;
+  });
+  expect(skeletonMotion).toBe("none");
+});
+
+test("mobile navigation opens, closes with Escape, and restores focus", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await signInAsDemoA(page);
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  await menu.click();
+  const drawer = page.getByRole("dialog", { name: "Student portal menu" });
+  await expect(drawer.getByRole("link", { name: "Assignments" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  await expect(menu).toBeFocused();
+});
+
+test("desktop navigation and account actions are keyboard accessible", async ({ page }) => {
+  await signInAsDemoA(page);
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  const navigation = page.getByRole("navigation", { name: "Primary navigation" });
+  await expect(navigation.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+  await menu.click();
+  await expect(navigation).toBeHidden();
+  await menu.click();
+  await expect(navigation).toBeVisible();
+  const account = page.getByRole("button", { name: /Account/ });
+  await account.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Account" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(account).toBeFocused();
+});
+
+test("the development gallery previews both themes without sign-in", async ({ page }) => {
+  await page.goto("/design");
+  await expect(page.getByRole("heading", { name: "Portal design guide" })).toBeVisible();
+  await expectAccessible(page, "light gallery");
+  await page.getByRole("button", { name: "Dark preview" }).click();
+  await expect(page.locator(".design-gallery")).toHaveCSS("color-scheme", "dark");
+  await expectAccessible(page, "dark gallery");
+});

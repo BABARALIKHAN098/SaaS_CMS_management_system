@@ -8,9 +8,12 @@ import {
   downloadAssignmentBrief,
   uploadAssignmentSubmission,
 } from "../lib/api/client";
+import { StatusBadge } from "./status-badge";
 import type { AssignmentItem } from "../lib/api/generated";
 import type { AssignmentPage, AssignmentStatus } from "../lib/api/client";
 import { Pagination } from "./student-content";
+
+const statusTone = { pending: "warning", submitted: "success", graded: "success", expired: "danger" } as const;
 
 const statusLabels: Record<AssignmentStatus, string> = {
   pending: "Pending",
@@ -73,7 +76,7 @@ export function AssignmentCollection({
           <article className="assignment-card" key={item.id}>
             <div className="assignment-card-heading">
               <p className="eyebrow">{item.course_code} · {item.course_title}</p>
-              <span className={`assignment-status status-${item.status}`}>{statusLabels[item.status]}</span>
+              <StatusBadge tone={statusTone[item.status]}>{statusLabels[item.status]}</StatusBadge>
             </div>
             <h2><Link href={`/assignments/${encodeURIComponent(item.id)}`}>{item.title}</Link></h2>
             <dl>
@@ -146,7 +149,7 @@ export function AssignmentDetailContent({
     <section className="panel detail-card assignment-detail">
       <p className="eyebrow">{item.course_code} · {item.course_title}</p>
       <h1>{item.title}</h1>
-      <p className="assignment-status" aria-label="Assignment status">{statusLabels[item.status]}</p>
+      <p aria-label="Assignment status"><StatusBadge tone={statusTone[item.status]}>{statusLabels[item.status]}</StatusBadge></p>
       <dl>
         <div><dt>Type</dt><dd>{item.assignment_type}</dd></div>
         <div><dt>Total marks</dt><dd>{item.total_marks}</dd></div>

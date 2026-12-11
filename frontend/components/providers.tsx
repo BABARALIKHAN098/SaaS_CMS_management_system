@@ -12,6 +12,7 @@ import {
   silentRefresh,
 } from "../lib/api/client";
 import type { MeProfile } from "../lib/api/generated";
+import { buildBrandColors } from "../lib/brand-color";
 import { getTenantSlug } from "../lib/tenant";
 import { sanitizeReturnTo } from "../lib/return-to";
 
@@ -44,16 +45,21 @@ export function AppProviders({ children }: { children: ReactNode }) {
   const slug = getTenantSlug();
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [signedOutNotice, setSignedOutNotice] = useState(false);
   const [profile, setProfile] = useState<MeProfile | null>(null);
   const [theme, setTheme] = useState<PublicTenantBranding>({
-    name: slug === "demo-b" ? "Demo University B" : "Demo University A",
+    name: "Student Portal",
     logo_url: null,
-    primary_color: slug === "demo-b" ? "#16A34A" : "#2563EB",
+    primary_color: "#2563EB",
     login_background_url: null,
   });
 
   useEffect(() => {
-    document.documentElement.style.setProperty("--theme", theme.primary_color);
+    const { brand, hover, onBrand } = buildBrandColors(theme.primary_color);
+    const { style } = document.documentElement;
+    style.setProperty("--brand", brand);
+    style.setProperty("--brand-hover", hover);
+    style.setProperty("--on-brand", onBrand);
   }, [theme.primary_color]);
 
   useEffect(() => {
@@ -88,6 +94,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (status === "loading") return;
+    if (process.env.NODE_ENV === "development" && pathname === "/design") return;
     if (status === "signed-out" && pathname !== "/login") {
       const returnTo = `${pathname}${window.location.search}`;
       router.replace(`/login?returnTo=${encodeURIComponent(returnTo)}`);
@@ -99,6 +106,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
   }, [pathname, router, status]);
 
   const signIn = useCallback(async (username: string, password: string, returnTo?: string | null) => {
+    setSignedOutNotice(false);
     setStatus("loading");
     await login(slug, username, password);
     const [signedInTheme, currentProfile] = await Promise.all([getTheme(), getProfile()]);
@@ -111,6 +119,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await logout();
+    setSignedOutNotice(true);
     setStatus("signed-out");
     setProfile(null);
     setSessionExpired(false);
@@ -119,7 +128,12 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider value={{ status, sessionExpired, profile, signIn, signOut, clearSessionExpired: () => setSessionExpired(false) }}>
-      <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>
+      <ThemeContext.Provider value={theme}>
+        {children}
+        <div role="status" className={signedOutNotice ? "portal-toast" : "sr-only"}>
+          {signedOutNotice && <>Signed out <button type="button" onClick={() => setSignedOutNotice(false)} aria-label="Dismiss sign-out message">×</button></>}
+        </div>
+      </ThemeContext.Provider>
     </AuthContext.Provider>
   );
 }

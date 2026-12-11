@@ -1,50 +1,77 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { useRef, useState, type ReactNode } from "react";
+import { ColorModeToggle } from "./color-mode-toggle";
+import { TenantMark } from "./tenant-mark";
 import { useAuth, useTheme } from "./providers";
+
+const navigation = [
+  { label: "Student portal", links: [["/dashboard", "Home"], ["/profile", "Profile"]] },
+  { label: "Learning", links: [["/courses", "Courses"], ["/assignments", "Assignments"], ["/attendance", "Attendance"], ["/exams", "Exams"], ["/timetable", "Timetable"]] },
+];
+
+function Navigation({ onNavigate }: { onNavigate?: () => void }) {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="Primary navigation" className="portal-navigation">
+      {navigation.map(({ label, links }) => (
+        <section key={label} aria-label={label}>
+          <p>{label}</p>
+          {links.map(([href, title]) => (
+            <Link key={href} href={href} onClick={onNavigate}
+              aria-current={pathname === href ? "page" : pathname.startsWith(href + "/") ? "location" : undefined}>
+              {title}
+            </Link>
+          ))}
+        </section>
+      ))}
+    </nav>
+  );
+}
 
 export function PageShell({ children }: { children: ReactNode }) {
   const auth = useAuth();
+  const pathname = usePathname();
+  const parent = navigation.flatMap(({ links }) => links).find(([href]) => pathname.startsWith(href + "/"));
   const theme = useTheme();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [navigationOpen, setNavigationOpen] = useState(true);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const account = useRef<HTMLDialogElement>(null);
+  const name = theme?.name ?? "Student Portal";
+  const initials = auth.profile?.full_name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("");
 
   return (
-    <div className="portal-shell">
+    <div className={navigationOpen ? "portal-shell" : "portal-shell navigation-collapsed"}>
       <header className="topbar">
-        <Link className="brand" href="/dashboard">
-          <span className="brand-mark" aria-hidden="true">{theme?.name?.charAt(0) ?? "S"}</span>
-          <span>{theme?.name ?? "Student Portal"}</span>
-        </Link>
-        <nav aria-label="Primary navigation" className="topnav">
-          <Link href="/dashboard">Home</Link>
-          <Link href="/courses">Courses</Link>
-          <Link href="/attendance">Attendance</Link>
-          <Link href="/timetable">Timetable</Link>
-          <Link href="/exams">Exams</Link>
-          <Link href="/assignments">Assignments</Link>
-          <Link href="/profile">Profile</Link>
-        </nav>
-        <div className="account">
-          <button
-            type="button"
-            className="account-button"
-            aria-expanded={menuOpen}
-            aria-haspopup="menu"
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            Account
-          </button>
-          {menuOpen && (
-            <div className="account-menu" role="menu">
-              <button type="button" role="menuitem" onClick={() => void auth.signOut()}>
-                Sign out
-              </button>
-            </div>
-          )}
-        </div>
+        <button type="button" className="mobile-menu-toggle" aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}>Menu</button>
+        <button type="button" className="desktop-menu-toggle" aria-expanded={navigationOpen} aria-controls="desktop-navigation" onClick={() => setNavigationOpen((open) => !open)}>Menu</button>
+        <Link className="brand" href="/dashboard"><TenantMark name={name} logo={theme?.logo_url} /><span>{name}</span></Link>
+        <Link className="topbar-home" href="/dashboard">Home</Link>
+        <ColorModeToggle />
+        <button type="button" className="account-button" aria-haspopup="dialog" aria-label={initials ? `${initials} Account` : "Account"} onClick={() => account.current?.showModal()}>
+          <span aria-hidden="true">{initials || "Account"}</span>
+        </button>
       </header>
-      <main className="page-content">{children}</main>
+      <div className="portal-layout">
+        <aside id="desktop-navigation" className="desktop-navigation" hidden={!navigationOpen}><Navigation /></aside>
+        <main className="page-content" id="main-content">
+          {parent && <nav className="breadcrumbs" aria-label="Breadcrumb"><Link href="/dashboard">Home</Link><span aria-hidden="true"> / </span><Link href={parent[0]}>{parent[1]}</Link></nav>}
+          {children}
+        </main>
+      </div>
+      <dialog ref={drawer} className="mobile-navigation" aria-label="Student portal menu">
+        <button type="button" className="button button-secondary" onClick={() => drawer.current?.close()}>Close menu</button>
+        <Navigation onNavigate={() => drawer.current?.close()} />
+      </dialog>
+      <dialog ref={account} className="account-dialog" aria-label="Account">
+        {auth.profile && <p>{auth.profile.full_name}</p>}
+        <div role="menu" aria-label="Account actions">
+          <button type="button" className="button button-danger" role="menuitem" onClick={() => { account.current?.close(); void auth.signOut(); }}>Sign out</button>
+        </div>
+        <button type="button" className="button button-secondary" onClick={() => account.current?.close()}>Close</button>
+      </dialog>
     </div>
   );
 }

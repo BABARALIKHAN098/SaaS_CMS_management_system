@@ -1,0 +1,66 @@
+:root {
+  color-scheme: light dark;
+  --brand: #2563eb;
+  --brand-hover: #2056ce;
+  --on-brand: #fff;
+  --background: light-dark(#f1f5f9, #101825);
+  --surface: light-dark(#fff, #172233);
+  --surface-raised: light-dark(#f8fafc, #1e2c40);
+  --surface-muted: light-dark(#e2e8f0, #27384e);
+  --text: light-dark(#0f172a, #f1f5f9);
+  --muted: light-dark(#475569, #b8c6d9);
+  --border: light-dark(#d4dde8, #394b63);
+  --control-border: light-dark(#64748b, #8092ab);
+  --brand-text: color-mix(in srgb, var(--brand) 32%, var(--text));
+  --brand-soft: color-mix(in srgb, var(--brand) 10%, var(--surface));
+  --brand-border: color-mix(in srgb, var(--brand) 40%, var(--border));
+  --success: light-dark(#166534, #bbf7d0);
+  --success-soft: light-dark(#dcfce7, #153629);
+  --warning: light-dark(#9a3412, #fed7aa);
+  --warning-soft: light-dark(#fff7ed, #412b1a);
+  --danger: light-dark(#991b1b, #fecaca);
+  --danger-soft: light-dark(#fee2e2, #432632);
+  --info: light-dark(#075985, #bae6fd);
+  --info-soft: light-dark(#e0f2fe, #19354a);
+  --focus-ring: light-dark(#1d4ed8, #93c5fd);
+  --login-scrim: rgb(10 19 36 / 72%);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --font-ui: system-ui, "Segoe UI", "Nirmala UI", "Noto Sans Devanagari", "Noto Naskh Arabic", sans-serif;
+  --type-xs: 0.75rem;
+  --type-sm: 0.875rem;
+  --type-base: 1rem;
+  --type-lg: 1.25rem;
+  --type-xl: 1.875rem;
+  --leading-tight: 1.2;
+  --leading-body: 1.5;
+  --weight-medium: 600;
+  --weight-bold: 700;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+  --border-width: 1px;
+  --focus-width: 3px;
+  --shadow-menu: 0 8px 24px rgb(0 0 0 / 18%);
+  --shadow-login: 0 18px 50px rgb(0 0 0 / 30%);
+  --layer-menu: 10;
+  --layer-header: 20;
+  --layer-drawer: 30;
+  --motion-fast: 180ms;
+  --motion-ease: ease-out;
+  --content-width: 75rem;
+}
+
+:root[data-color-mode="light"] { color-scheme: light; }
+:root[data-color-mode="dark"] { color-scheme: dark; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-fast: 0ms; }
+}

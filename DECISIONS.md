@@ -69,3 +69,15 @@
 - Keep grading display and submitted-file download out of this implementation until confirmed; the schema reserves only the submitted/graded workflow state needed to prevent deletion of graded work.
 - Seed four stable fictional assignments per demo tenant to demonstrate pending, submitted, graded, and expired states, with one available brief and deterministic PDF submissions. Assignment list filtering and pagination use fixed count/list queries and are restricted to enrolled offerings in the current term.
 - SQLite migration tests enforce the upload-limit range with insert/update triggers because SQLite cannot add the needed `CHECK` constraint in place without rebuilding the referenced tenant table. PostgreSQL uses a named database `CHECK` constraint, covered by the PostgreSQL-specific test.
+
+
+## Spec 08 design foundations
+
+- Use the operating system's UI font and installed fallback fonts for Urdu and Hindi. The portal ships no font files and makes no external font requests.
+- Respect the operating system color scheme on first visit. An explicit choice is stored in the browser and applied before hydration.
+- Keep the original tenant color for branded fills. Choose the higher-contrast foreground from black and white and move the hover fill away from that foreground.
+- Use the native modal dialog for mobile navigation so the browser manages the modal focus scope and Escape dismissal.
+
+- Portal navigation lists existing destinations and uses a grouped sidebar on desktop and modal drawer on narrower screens. Future modules retain their existing placeholders.
+- The module icons and empty-state illustration are original repository assets with no external asset dependency. Tenant logo and sign-in images are supplied by the tenant.
+- The development gallery uses a development-only Next.js page extension so the route and gallery bundle are absent from the production build.

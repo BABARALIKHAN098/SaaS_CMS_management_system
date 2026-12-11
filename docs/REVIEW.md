@@ -80,11 +80,25 @@ Copy this block for each new spec.
 
 ### Spec 07A: Assignments and PDF Submissions
 
-- Status: implemented and locally validated. GitHub CI and merge are pending.
-- Branch: `spec-07a-assignments`.
+- Status: merged after GitHub CI passed.
+- Branch and pull request: `spec-07a-assignments`, PR #5.
 - What was reviewed: migration, tenant/student ownership, PDF validation and upload/delete routes, audit logging, seed data, generated API types, student UI, accessibility, and responsive layouts.
 - Result: implemented the assignment API and student list/detail/upload/delete flows. Grading details and student-submission downloads remain out of scope.
 - Decisions the agent made itself: statuses derive from the deadline and submission row; PDF bytes stay in the database so hard deletion is atomic; assignment deadlines are UTC instants; visibility follows active enrollments; the browser test deletes its final submission so it can be rerun against the same seeded database.
 - Evidence checked: Ruff passed. Backend tests: 83 passed and 3 PostgreSQL-only tests skipped locally. Frontend lint, type check, and 26 unit tests passed. All 8 Playwright tests passed against a freshly seeded SQLite database with warmed frontend routes. Axe reported zero violations on all scanned pages.
-- Open issues and follow-ups: CI must validate the PostgreSQL constraints, assignment query plan, and migration round trip. Playwright allows additional assertion time for cold Next.js route compilation.
-- Commit hash: see the pull request history.
+- Open issues and follow-ups: GitHub CI passed the PostgreSQL constraints, assignment query plan, and migration round trip. Playwright allows additional assertion time for cold Next.js route compilation.
+- Merge commit: `16aea0abcf182cea904a97576037e9051cf23ebf`.
+
+
+### Spec 08: Visual Design System and Styling Polish
+
+- Status: implemented on `spec-08-design-system`. GitHub CI and merge verification follow the feature-branch checks.
+- Shared UI: tenant contrast tokens, remembered light and dark modes, original module icons, grouped desktop sidebar, mobile drawer, account dialog, and status feedback.
+- Sign-in and dashboard: tenant logo fallback, password visibility, stable loading action, student header, module tiles, and summary panels.
+- Courses, attendance, profile and assignments: shared tables and cards, detail breadcrumbs, attendance minimum markers, profile avatar, and status badges.
+- Timetable and exams: tinted class blocks, makeup and cancelled labels, exam type and completed badges, and print styling. Attendance summary is also printable.
+- Production builds exclude the local component gallery. Grades, fees, events, help desk, and library routes are absent.
+- Local verification: frontend lint, TypeScript, production build, and 34 unit tests passed. The 12 browser journeys passed across the full run and the gallery rerun. All four tenant and color-scheme audits passed, producing 220 screenshots across 11 routes and five widths. Axe found zero violations in the passing scans.
+- Production JavaScript: 722,294 bytes before and 753,741 after, uncompressed across all generated JavaScript assets. The fixed-size tenant logo uses a direct browser image to avoid shipping unused optimization code.
+- Lighthouse on the local production build, two mobile trials: sign-in performance 89–99 before and 99 after. Dashboard performance 89–95 before and 83–85 after. Accessibility was 100 throughout. The slower dashboard showed more main-thread blocking, while measured layout shift fell from 0.055 to 0.024 in the first trial.
+- Evidence: [before and after screenshots](spec-08-evidence/) and the `portal-browser-results` GitHub Actions artifact.

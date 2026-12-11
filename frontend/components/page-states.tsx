@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { PortalIcon } from "./portal-icon";
 import type { ReactNode } from "react";
 import { LoadingSkeleton } from "./dashboard-panels";
 
@@ -10,7 +11,7 @@ export function LoadingState({ label = "Loading content" }: { label?: string }) 
 }
 
 export function EmptyState({ children }: { children: ReactNode }) {
-  return <section className="panel empty-state"><h2>Nothing here yet</h2><p>{children}</p></section>;
+  return <section className="panel empty-state"><PortalIcon name="empty" className="empty-state-mark" /><h2>Nothing here yet</h2><p>{children}</p></section>;
 }
 
 export function ErrorState({ onRetry }: { onRetry: () => void }) {
@@ -18,11 +19,11 @@ export function ErrorState({ onRetry }: { onRetry: () => void }) {
 }
 
 export function SessionExpiredState() {
-  return <section className="panel" role="status"><h2>Your session expired</h2><p>Sign in again to continue.</p><Link href="/login">Sign in</Link></section>;
+  return <section className="panel empty-state" role="status"><PortalIcon name="empty" className="empty-state-mark" /><h1>Your session expired</h1><p>Sign in again to continue.</p><Link href="/login">Sign in</Link></section>;
 }
 
 export function NotFoundState() {
-  return <section className="panel not-found" role="status"><h1>We could not find that page</h1><p>This item may have been removed or is not available to your account.</p><Link href="/courses">Back to courses</Link></section>;
+  return <section className="panel not-found" role="status"><PortalIcon name="empty" className="empty-state-mark" /><h1>We could not find that page</h1><p>This item may have been removed or is not available to your account.</p><Link href="/courses">Back to courses</Link></section>;
 }
 
 export function BackLink({ href, children = "Back" }: { href: string; children?: ReactNode }) {

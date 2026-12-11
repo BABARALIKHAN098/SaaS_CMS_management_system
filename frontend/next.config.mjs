@@ -1,5 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  devIndicators: false,
+  pageExtensions: process.env.NODE_ENV === "development"
+    ? ["dev.tsx", "tsx", "ts", "jsx", "js"]
+    : ["tsx", "ts", "jsx", "js"],
   async headers() {
     const production = process.env.NODE_ENV === "production";
     return [

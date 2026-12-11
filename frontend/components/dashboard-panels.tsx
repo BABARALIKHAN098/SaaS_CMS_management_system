@@ -8,10 +8,11 @@ export function LoadingSkeleton() {
   return <div className="skeleton" role="status" aria-label="Loading" />;
 }
 
-export function ProgressBar({ value, label }: { value: number | null; label: string }) {
+export function ProgressBar({ value, label, threshold }: { value: number | null; label: string; threshold?: number }) {
   return (
-    <div className="progress" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value ?? 0}>
+    <div className="progress" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value ?? 0} aria-valuetext={threshold === undefined ? undefined : `${value ?? 0}%, minimum ${threshold}%`}>
       <div className="progress-fill" style={{ width: `${value ?? 0}%` }} />
+      {threshold !== undefined && <span className="progress-threshold" style={{ insetInlineStart: `min(calc(100% - 2px), ${threshold}%)` }} title={`Minimum ${threshold}%`} aria-hidden="true" />}
     </div>
   );
 }
