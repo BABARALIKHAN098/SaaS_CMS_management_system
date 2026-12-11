@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { PortalIcon } from "../../components/portal-icon";
 import { PageShell } from "../../components/page-shell";
 import { AssignmentsPanel, AttendancePanel, AtRiskPanel, CoursesPanel, LoadingSkeleton, MakeupPanel } from "../../components/dashboard-panels";
 import { useAuth } from "../../components/providers";
-import { getAssignments, getDashboard, getFeeSummary, getMakeupClasses, getResults } from "../../lib/api/client";
+import { getAnnouncements, getAssignments, getDashboard, getEvents, getFeeSummary, getMakeupClasses, getResults } from "../../lib/api/client";
 import { formatFee } from "../../lib/fees";
 import type { Dashboard } from "../../lib/api/generated";
 import { hasNoItems, useResource } from "../../components/use-resource";
@@ -16,6 +17,8 @@ export default function DashboardPage() {
   const auth = useAuth();
   const [data, setData] = useState<Dashboard | null>(null);
   const [status, setStatus] = useState<PanelStatus>("loading");
+  const events = useResource(getEvents, hasNoItems, false, auth.status === "signed-in");
+  const notices = useResource(getAnnouncements, hasNoItems, false, auth.status === "signed-in");
   const fees = useResource(getFeeSummary, undefined, false, auth.status === "signed-in");
   const results = useResource(getResults, undefined, false, auth.status === "signed-in");
   const makeupLoad = useCallback(() => getMakeupClasses({ page: 1, pageSize: 3 }), []);
@@ -66,7 +69,8 @@ export default function DashboardPage() {
     ["Assignments", "/assignments", true, "assignments"],
     ["Grades and Results", "/grades", true, "courses"],
     ["Fees and Ledger", "/fees", true, "courses"],
-    ["Notifications", "#", false, "notices"],
+    ["Events", "/events", true, "timetable"],
+    ["Announcements", "/announcements", true, "notices"],
   ] as const;
 
   return (
@@ -106,6 +110,22 @@ export default function DashboardPage() {
           {fees.status === "error" && <button type="button" onClick={fees.retry}>Retry balance</button>}
           {fees.status === "expired" && <p>Session expired</p>}
           <a href="/fees">View account entries</a>
+        </article>
+        <article className="panel">
+          <h2>Upcoming events</h2>
+          {events.status === "loading" && <p>Loading events…</p>}
+          {events.status === "empty" && <p>No upcoming events.</p>}
+          {events.status === "error" && <button type="button" onClick={events.retry}>Retry events</button>}
+          {events.status === "success" && <ul>{events.data?.items.slice(0, 3).map((item) => <li key={item.id}>{item.title}</li>)}</ul>}
+          <Link href="/events">View campus events</Link>
+        </article>
+        <article className="panel">
+          <h2>Latest announcements</h2>
+          {notices.status === "loading" && <p>Loading announcements…</p>}
+          {notices.status === "empty" && <p>No announcements are available.</p>}
+          {notices.status === "error" && <button type="button" onClick={notices.retry}>Retry announcements</button>}
+          {notices.status === "success" && <ul>{notices.data?.items.slice(0, 3).map((item) => <li key={item.id}>{item.title}</li>)}</ul>}
+          <Link href="/announcements">View campus announcements</Link>
         </article>
         <AttendancePanel data={data} status={status} onRetry={load} />
         <CoursesPanel data={data} status={status} onRetry={load} />

@@ -21,6 +21,7 @@ from app.academics.models import (
 from app.assignments.models import Assignment, Submission
 from app.assignments.repository import AssignmentRepository
 from app.auth.models import User
+from app.events.repository import EventRepository, NoticeRepository, NotificationRepository
 from app.fees.models import LedgerEntry
 from app.fees.repository import LedgerRepository
 from app.grades.repository import GradeRepository
@@ -335,4 +336,36 @@ def test_postgresql_ledger_query_plan(postgres_session):
             .all()
         )
         print("PostgreSQL ledger query plan:\n" + "\n".join(plan))
+        assert any("Execution Time" in line for line in plan)
+
+
+def test_postgresql_events_and_notices_query_plans(postgres_session):
+    tenant, enrollment = _tenant_enrollment(postgres_session, "events-plan")
+    tenant_id = tenant.id
+    student_id = enrollment.student_id
+    connection = postgres_session.connection()
+    now = datetime.now(UTC)
+    executed = []
+
+    def capture(conn, cursor, statement, parameters, context, executemany):
+        executed.append((statement, parameters))
+
+    event.listen(connection, "before_cursor_execute", capture)
+    try:
+        EventRepository(postgres_session, tenant_id).published_events(now, False, 0, 20)
+        NoticeRepository(postgres_session, tenant_id).announcements(student_id, now, 0, 20)
+        NotificationRepository(postgres_session, tenant_id).inbox(student_id, 0, 20)
+    finally:
+        event.remove(connection, "before_cursor_execute", capture)
+
+    assert len(executed) == 4
+    for statement, parameters in executed:
+        plan = (
+            connection.exec_driver_sql(
+                "EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) " + statement, parameters
+            )
+            .scalars()
+            .all()
+        )
+        print("PostgreSQL campus notice query plan:\n" + "\n".join(plan))
         assert any("Execution Time" in line for line in plan)

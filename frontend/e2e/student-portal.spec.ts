@@ -365,3 +365,23 @@ test("demo-a views the fees ledger and filters entries", async ({ page }) => {
   await page.getByRole("button", { name: "Apply dates" }).click();
   await expect(page.getByText("No account entries match these dates.")).toBeVisible();
 });
+
+test("demo-a checks events, announcements, and the notification inbox", async ({ page }) => {
+  await signInAsDemoA(page);
+  await page.getByRole("button", { name: "Notices (1 unread)", exact: true }).click();
+  const inbox = page.getByRole("dialog", { name: "Notifications" });
+  await inbox.getByRole("button", { name: "Mark Orientation reminder as read" }).click();
+  await expect(inbox.getByText("Read", { exact: true })).toBeVisible();
+  await inbox.getByRole("button", { name: "Close notifications" }).click();
+  await expect(page.getByRole("button", { name: "Notices (0 unread)", exact: true })).toBeVisible();
+
+  await page.getByRole("link", { name: "View campus events" }).click();
+  await expectAccessible(page, "events");
+  await page.getByRole("link", { name: "Fictional campus orientation" }).click();
+  await expect(page.getByText("Demo Student Center")).toBeVisible();
+  await expectAccessible(page, "event detail");
+
+  await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Announcements" }).click();
+  await expect(page.getByRole("heading", { name: "Fictional orientation notice" })).toBeVisible();
+  await expectAccessible(page, "announcements");
+});

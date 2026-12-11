@@ -14,6 +14,7 @@ from app.assignments.models import Assignment, Submission
 from app.attendance.models import AttendanceRecord
 from app.auth.models import AuditLog, RefreshToken, User
 from app.core.config import settings
+from app.events.models import Announcement, CampusEvent, Notification
 from app.fees.models import LedgerEntry
 from app.grades.models import Assessment, AssessmentResult, CourseResult, GradeScale
 from app.tenants.models import Tenant
@@ -40,6 +41,9 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
     sample_pdf_bytes = sample_pdf.getvalue()
     with Session(engine) as session, session.begin():
         for model in (
+            Notification,
+            Announcement,
+            CampusEvent,
             LedgerEntry,
             AssessmentResult,
             Assessment,
@@ -281,6 +285,28 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
             )
             session.add_all([*scale, historical_offering, assessment])
             session.flush()
+            campus_event = CampusEvent(
+                id=stable_id(slug, "event", "orientation"),
+                tenant_id=tenant_id,
+                title="Fictional campus orientation",
+                description="An introduction to student resources.",
+                venue="Demo Student Center",
+                organiser="Fictional Student Services",
+                starts_at=datetime.combine(today + timedelta(days=4), time(10), tzinfo=UTC),
+                ends_at=datetime.combine(today + timedelta(days=4), time(11), tzinfo=UTC),
+                status="published",
+            )
+            session.add(campus_event)
+            session.add(
+                Announcement(
+                    id=stable_id(slug, "announcement", "orientation"),
+                    tenant_id=tenant_id,
+                    title="Fictional orientation notice",
+                    body="Bring your fictional student ID to orientation.",
+                    published_at=datetime.combine(today - timedelta(days=1), time(10), tzinfo=UTC),
+                    pinned=True,
+                )
+            )
             for student_index in range(10):
                 registration = f"{short_code}-FIC-{student_index + 1:03d}"
                 user = User(
@@ -307,6 +333,18 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
                 session.add(student)
                 session.flush()
 
+                if student_index == 0:
+                    session.add(
+                        Notification(
+                            id=stable_id(slug, "notification", "orientation"),
+                            tenant_id=tenant_id,
+                            student_id=student.id,
+                            kind="event",
+                            title="Orientation reminder",
+                            message="Campus orientation starts next week.",
+                            link=f"/events/{campus_event.id}",
+                        )
+                    )
                 if student_index < 9:
                     for days_ago, description, debit, credit in (
                         (45, "Fictional tuition assessment", 3_000_000, 0),

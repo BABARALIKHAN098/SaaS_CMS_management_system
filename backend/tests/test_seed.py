@@ -14,6 +14,7 @@ from app.academics.models import (
 from app.assignments.models import Assignment, Submission
 from app.attendance.models import AttendanceRecord
 from app.auth.models import User
+from app.events.models import Announcement, CampusEvent, Notification
 from app.fees.models import LedgerEntry
 from app.grades.models import Assessment, AssessmentResult, CourseResult, GradeScale
 from app.grades.repository import GradeRepository
@@ -38,6 +39,9 @@ def row_counts(session, tenant_id):
         Submission,
         AttendanceRecord,
         LedgerEntry,
+        CampusEvent,
+        Announcement,
+        Notification,
         Assessment,
         AssessmentResult,
         CourseResult,
@@ -78,6 +82,9 @@ def test_seed_rebuilds_expected_rows_for_both_tenants(db_session):
         "course_results": 10,
         "grade_scale": 5,
         "ledger_entries": 27,
+        "events": 1,
+        "announcements": 1,
+        "notifications": 1,
     }
     assert counts == {"demo-a": expected, "demo-b": expected}
     for tenant in tenants:

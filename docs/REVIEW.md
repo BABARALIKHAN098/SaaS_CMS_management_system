@@ -121,3 +121,12 @@ Copy this block for each new spec.
 - Local verification: eight targeted backend tests, frontend lint and type checking, and 35 frontend tests passed. The fees Playwright journey passed with zero axe violations.
 - Isolation proof: the base tenant-filter mutation failed the cross-tenant repository test. The fee ownership mutation changed the balance and failed the ledger test. Both were restored.
 - Query counts excluding authentication: one summary query and two ledger queries. Local SQLite demo requests averaged 16.6 ms and 34.7 ms respectively across five requests per endpoint. PostgreSQL EXPLAIN is configured in CI.
+
+### Spec 09D: Events, Announcements and Notifications
+
+- Part C merged through PR #8 at `6342975` after its PostgreSQL, frontend, and browser checks passed.
+- Branch: `spec-09d-events`.
+- Discovery Note: [Events and Notices](discovery/events.md).
+- Isolation proof: the base tenant-filter mutation exposed a foreign event in the route test, and the notification ownership mutation caused an incorrect unread count. Both mutations were restored.
+- Query counts excluding authentication: one each for the event list, detail, and announcements, and two for the inbox. Local SQLite read averages were 36.3 ms, 31.2 ms, 32.6 ms, and 106.5 ms respectively. PostgreSQL EXPLAIN is configured in CI.
+- Local verification: seven targeted backend tests passed. The frontend regression suite and the new plain-text announcement test passed. The events, detail, and announcements axe scans reported zero violations after the notification button's visible and accessible labels were aligned.

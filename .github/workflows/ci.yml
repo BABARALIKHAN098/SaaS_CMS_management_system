@@ -55,6 +55,8 @@ jobs:
         run: pytest -s tests/test_timetable_postgres.py::test_postgresql_grades_query_plan
       - name: Report PostgreSQL ledger query plans
         run: pytest -s tests/test_timetable_postgres.py::test_postgresql_ledger_query_plan
+      - name: Report PostgreSQL campus notice query plans
+        run: pytest -s tests/test_timetable_postgres.py::test_postgresql_events_and_notices_query_plans
       - name: Verify database downgrade and upgrade
         run: |
           alembic downgrade base
