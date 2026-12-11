@@ -1,3 +1,6 @@
+from datetime import date
+from decimal import Decimal
+
 from sqlalchemy import select
 
 from app.academics.models import (
@@ -11,6 +14,8 @@ from app.academics.models import (
 from app.assignments.models import Assignment, Submission
 from app.attendance.models import AttendanceRecord
 from app.auth.models import User
+from app.grades.models import Assessment, AssessmentResult, CourseResult, GradeScale
+from app.grades.repository import GradeRepository
 from app.scripts.seed import seed_demo_data
 from app.tenants.models import Tenant
 from app.timetable.models import ClassSession, Exam, MakeupClass
@@ -31,6 +36,10 @@ def row_counts(session, tenant_id):
         Assignment,
         Submission,
         AttendanceRecord,
+        Assessment,
+        AssessmentResult,
+        CourseResult,
+        GradeScale,
     )
     return {
         model.__tablename__: len(
@@ -52,16 +61,20 @@ def test_seed_rebuilds_expected_rows_for_both_tenants(db_session):
         "programs": 2,
         "terms": 2,
         "courses": 8,
-        "course_offerings": 8,
+        "course_offerings": 9,
         "students": 10,
         "users": 10,
-        "enrollments": 55,
+        "enrollments": 65,
         "attendance_records": 1100,
         "class_sessions": 19,
         "makeup_classes": 4,
         "exams": 14,
         "assignments": 4,
         "submissions": 2,
+        "assessments": 1,
+        "assessment_results": 10,
+        "course_results": 10,
+        "grade_scale": 5,
     }
     assert counts == {"demo-a": expected, "demo-b": expected}
     for tenant in tenants:
@@ -80,10 +93,29 @@ def test_seed_rebuilds_expected_rows_for_both_tenants(db_session):
         }
         assert sum(assignment.brief_content is not None for assignment in tenant_assignments) == 1
         students = db_session.scalars(select(Student).where(Student.tenant_id == tenant.id)).all()
+        first_student = min(students, key=lambda student: student.registration_number)
+        previous_term = db_session.scalar(
+            select(Term).where(Term.tenant_id == tenant.id, Term.is_current.is_(False))
+        )
+        repository = GradeRepository(db_session, tenant.id)
+        assert repository.compare_classmates(first_student.id, previous_term.id, date.today()) == (
+            Decimal("4"),
+            Decimal("4"),
+            0,
+            4,
+        )
+        tenant.grade_comparison_minimum = 6
+        db_session.flush()
+        assert (
+            repository.compare_classmates(first_student.id, previous_term.id, date.today()) is None
+        )
+        tenant.grade_comparison_minimum = 5
         below_minimum = 0
         for student in students:
             enrollments = db_session.scalars(
-                select(Enrollment).where(Enrollment.student_id == student.id)
+                select(Enrollment).where(
+                    Enrollment.student_id == student.id, Enrollment.status == "enrolled"
+                )
             ).all()
             for enrollment in enrollments:
                 statuses = db_session.scalars(

@@ -295,3 +295,17 @@ export async function logout() {
   await fetch("/api/auth/logout", { method: "POST" });
   setAccessToken(null);
 }
+
+export function getGrades() {
+  return backendRequest<import("./schema").components["schemas"]["GradeList"]>("/api/v1/me/grades");
+}
+
+export function getGrade(enrollmentId: string) {
+  return backendRequest<import("./schema").components["schemas"]["GradeDetail"]>(
+    "/api/v1/me/grades/" + encodeURIComponent(enrollmentId),
+  );
+}
+
+export function getResults() {
+  return backendRequest<import("./schema").components["schemas"]["Results"]>("/api/v1/me/results");
+}

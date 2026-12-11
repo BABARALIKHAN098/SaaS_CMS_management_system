@@ -24,6 +24,9 @@ PROTECTED_ROUTES = (
     "/api/v1/me/timetable/day",
     "/api/v1/me/timetable/makeup",
     "/api/v1/me/exams",
+    "/api/v1/me/grades",
+    "/api/v1/me/grades/{id}",
+    "/api/v1/me/results",
     "/api/v1/me/assignments",
     "/api/v1/me/assignments/{assignment_id}",
     "/api/v1/me/assignments/{assignment_id}/brief",
@@ -79,10 +82,7 @@ def test_reusable_protected_route_suite_prevents_cross_tenant_and_cross_student(
             response_a2 = client.get(route, headers=auth_headers(token_a2))
             response_b = client.get(route, headers=auth_headers(token_b))
             assert (
-                response_a.status_code
-                == response_a2.status_code
-                == response_b.status_code
-                == 200
+                response_a.status_code == response_a2.status_code == response_b.status_code == 200
             )
             assert [item["id"] for item in response_a.json()["items"]] == [str(assignment_a.id)]
             assert response_a2.json()["items"] == []
@@ -149,6 +149,28 @@ def test_reusable_protected_route_suite_prevents_cross_tenant_and_cross_student(
             assert response_a.json()["total"] == 12
             assert response_a2.json()["total"] == 0
             assert response_b.json()["total"] == 3
+        elif route == "/api/v1/me/grades":
+            for response, owned_keys in (
+                (response_a, {"a1-enrolled", "a1-threshold", "a1-no-classes", "a1-completed"}),
+                (response_a2, {"a2-owned"}),
+                (response_b, {"b1-owned"}),
+            ):
+                expected_ids = {str(student_portal["enrollments"][key].id) for key in owned_keys}
+                assert {item["enrollment_id"] for item in response.json()["items"]} == expected_ids
+        elif route == "/api/v1/me/grades/{id}":
+            for response, key in (
+                (response_a, "a1-enrolled"),
+                (response_a2, "a2-owned"),
+                (response_b, "b1-owned"),
+            ):
+                assert response.json()["enrollment_id"] == str(
+                    student_portal["enrollments"][key].id
+                )
+        elif route == "/api/v1/me/results":
+            for response in (response_a, response_a2, response_b):
+                assert response.json()["cgpa_including_failed"] is None
+                assert response.json()["cgpa_excluding_failed"] is None
+                assert response.json()["comparison"] is None
         elif route == "/api/v1/me/theme":
             assert response_a.json()["name"] == "Fictional University A"
             assert response_b.json()["name"] == "Fictional University B"
@@ -157,6 +179,7 @@ def test_reusable_protected_route_suite_prevents_cross_tenant_and_cross_student(
             assert response_b.json()["registration_number"] == "B-FIC-001"
 
     for route, other_student_key, other_tenant_key in (
+        ("/api/v1/me/grades/{id}", "a2-owned", "b1-owned"),
         (
             "/api/v1/me/enrollments/{id}",
             "a2-owned",

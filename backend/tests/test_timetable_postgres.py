@@ -21,6 +21,7 @@ from app.academics.models import (
 from app.assignments.models import Assignment, Submission
 from app.assignments.repository import AssignmentRepository
 from app.auth.models import User
+from app.grades.repository import GradeRepository
 from app.tenants.models import Tenant
 from app.timetable.models import ClassSession, Exam, MakeupClass
 
@@ -266,10 +267,27 @@ def test_postgresql_assignment_list_query_plan(postgres_session):
         dialect=postgres_session.get_bind().dialect,
         compile_kwargs={"literal_binds": True},
     )
-    plan = postgres_session.execute(
-        text(f"EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) {compiled}")
-    ).scalars().all()
+    plan = (
+        postgres_session.execute(text(f"EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) {compiled}"))
+        .scalars()
+        .all()
+    )
 
     print("PostgreSQL assignment-list query plan:\n" + "\n".join(plan))
     assert plan
+    assert any("Execution Time" in line for line in plan)
+
+
+def test_postgresql_grades_query_plan(postgres_session):
+    tenant, enrollment = _tenant_enrollment(postgres_session, "grade-plan")
+    statement = GradeRepository(postgres_session, tenant.id)._courses(enrollment.student_id)
+    compiled = statement.compile(
+        dialect=postgres_session.get_bind().dialect, compile_kwargs={"literal_binds": True}
+    )
+    plan = (
+        postgres_session.execute(text(f"EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) {compiled}"))
+        .scalars()
+        .all()
+    )
+    print("PostgreSQL grades query plan:\n" + "\n".join(plan))
     assert any("Execution Time" in line for line in plan)

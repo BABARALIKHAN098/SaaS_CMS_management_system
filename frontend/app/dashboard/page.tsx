@@ -5,7 +5,7 @@ import { PortalIcon } from "../../components/portal-icon";
 import { PageShell } from "../../components/page-shell";
 import { AssignmentsPanel, AttendancePanel, AtRiskPanel, CoursesPanel, LoadingSkeleton, MakeupPanel } from "../../components/dashboard-panels";
 import { useAuth } from "../../components/providers";
-import { getAssignments, getDashboard, getMakeupClasses } from "../../lib/api/client";
+import { getAssignments, getDashboard, getMakeupClasses, getResults } from "../../lib/api/client";
 import type { Dashboard } from "../../lib/api/generated";
 import { hasNoItems, useResource } from "../../components/use-resource";
 
@@ -15,6 +15,7 @@ export default function DashboardPage() {
   const auth = useAuth();
   const [data, setData] = useState<Dashboard | null>(null);
   const [status, setStatus] = useState<PanelStatus>("loading");
+  const results = useResource(getResults, undefined, false, auth.status === "signed-in");
   const makeupLoad = useCallback(() => getMakeupClasses({ page: 1, pageSize: 3 }), []);
   const makeup = useResource(makeupLoad, hasNoItems, false, auth.status === "signed-in");
   const assignmentsLoad = useCallback(
@@ -61,6 +62,7 @@ export default function DashboardPage() {
     ["Class Timetable", "/timetable", true, "timetable"],
     ["Exam Datesheet", "/exams", true, "exams"],
     ["Assignments", "/assignments", true, "assignments"],
+    ["Grades and Results", "/grades", true, "courses"],
     ["Notifications", "#", false, "notices"],
   ] as const;
 
@@ -86,6 +88,14 @@ export default function DashboardPage() {
       </section>
 
       <section className="panel-grid">
+        <article className="panel">
+          <h2>Cumulative GPA</h2>
+          {results.status === "loading" && <p>Loading GPA…</p>}
+          {results.status === "success" && <p>{results.data?.cgpa_including_failed ?? "— No published results"}</p>}
+          {results.status === "error" && <button type="button" onClick={results.retry}>Retry GPA</button>}
+          {results.status === "expired" && <p>Session expired</p>}
+          <a href="/results">View results</a>
+        </article>
         <AttendancePanel data={data} status={status} onRetry={load} />
         <CoursesPanel data={data} status={status} onRetry={load} />
         <AtRiskPanel data={data} status={status} onRetry={load} />

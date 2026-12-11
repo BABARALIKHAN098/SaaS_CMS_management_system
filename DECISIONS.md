@@ -81,3 +81,10 @@
 - Portal navigation lists existing destinations and uses a grouped sidebar on desktop and modal drawer on narrower screens. Future modules retain their existing placeholders.
 - The module icons and empty-state illustration are original repository assets with no external asset dependency. Tenant logo and sign-in images are supplied by the tenant.
 - The development gallery uses a development-only Next.js page extension so the route and gallery bundle are absent from the production build.
+
+## Spec 09B grades and results
+
+- Seed an institution-specific grade scale for each demo tenant. Published results snapshot the applied letter grade, grade points and failed flag so historical results survive later scale changes.
+- Term results use non-current terms whose end date has passed in the tenant timezone. The result stores the semester number because the mapping is specific to each student's enrollment.
+- Classmate comparison uses the most recent completed term in the student's enrollment history and the same tenant and program. Only students with published, credit-bearing results count toward the configured minimum. Counts use credit-weighted totals before display rounding.
+- Seed assessment marks independently of assignment submissions. The portal scope defers transcripts and submission downloads.

@@ -140,3 +140,11 @@ Start the frontend with `npm run dev` and open `http://localhost:3000/design` fo
 With the fictional demo backend running, set `SPEC08_VISUALS=1` before running `npm run test:e2e` to capture the two-tenant viewport matrix. Playwright saves PNGs under `frontend/test-results`.
 
 See [the design system](docs/DESIGN.md) for the shared tokens and tenant branding.
+
+## Student grades and results
+
+Use the Grades and Results tile to open current-term courses and their published assessment marks. The Results page shows completed-term and semester GPA, both CGPA figures, and classmate aggregates when the configured cohort minimum is met.
+
+- `GET /api/v1/me/grades`
+- `GET /api/v1/me/grades/{enrollment_id}`
+- `GET /api/v1/me/results`

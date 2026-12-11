@@ -629,4 +629,5 @@ def test_assignment_openapi_exposes_only_confirmed_submission_operations(assignm
     assert "/api/v1/me/assignments/{assignment_id}" in paths
     submission_path = "/api/v1/me/assignments/{assignment_id}/submission"
     assert {"post", "delete"} <= set(paths[submission_path])
-    assert all("/download" not in path and "/grade" not in path for path in paths)
+    assignment_paths = (path for path in paths if path.startswith("/api/v1/me/assignments"))
+    assert all("/download" not in path and "/grade" not in path for path in assignment_paths)
