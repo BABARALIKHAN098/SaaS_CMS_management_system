@@ -307,6 +307,8 @@ def test_postgresql_ledger_query_plan(postgres_session):
         )
     )
     postgres_session.commit()
+    tenant_id = tenant.id
+    student_id = enrollment.student_id
     connection = postgres_session.connection()
     executed = []
 
@@ -315,9 +317,9 @@ def test_postgresql_ledger_query_plan(postgres_session):
 
     event.listen(connection, "before_cursor_execute", capture)
     try:
-        repo = LedgerRepository(postgres_session, tenant.id)
-        assert repo.summary(enrollment.student_id)[0] == 120001
-        total, rows = repo.list_entries(enrollment.student_id, None, None, 0, 20)
+        repo = LedgerRepository(postgres_session, tenant_id)
+        assert repo.summary(student_id)[0] == 120001
+        total, rows = repo.list_entries(student_id, None, None, 0, 20)
         assert total == 1
         assert rows[0].balance_minor == 120001
     finally:
