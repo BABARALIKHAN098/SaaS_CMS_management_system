@@ -6,7 +6,7 @@ import { PortalIcon } from "../../components/portal-icon";
 import { PageShell } from "../../components/page-shell";
 import { AssignmentsPanel, AttendancePanel, AtRiskPanel, CoursesPanel, LoadingSkeleton, MakeupPanel } from "../../components/dashboard-panels";
 import { useAuth } from "../../components/providers";
-import { getAnnouncements, getAssignments, getDashboard, getEvents, getFeeSummary, getMakeupClasses, getResults } from "../../lib/api/client";
+import { getAnnouncements, getAssignments, getDashboard, getEnabledModules, getEvents, getFeeSummary, getMakeupClasses, getResults } from "../../lib/api/client";
 import { formatFee } from "../../lib/fees";
 import type { Dashboard } from "../../lib/api/generated";
 import { hasNoItems, useResource } from "../../components/use-resource";
@@ -19,6 +19,7 @@ export default function DashboardPage() {
   const [status, setStatus] = useState<PanelStatus>("loading");
   const events = useResource(getEvents, hasNoItems, false, auth.status === "signed-in");
   const notices = useResource(getAnnouncements, hasNoItems, false, auth.status === "signed-in");
+  const modules = useResource(getEnabledModules, undefined, false, auth.status === "signed-in");
   const fees = useResource(getFeeSummary, undefined, false, auth.status === "signed-in");
   const results = useResource(getResults, undefined, false, auth.status === "signed-in");
   const makeupLoad = useCallback(() => getMakeupClasses({ page: 1, pageSize: 3 }), []);
@@ -71,6 +72,9 @@ export default function DashboardPage() {
     ["Fees and Ledger", "/fees", true, "courses"],
     ["Events", "/events", true, "timetable"],
     ["Announcements", "/announcements", true, "notices"],
+    ["Help Desk", "/help-desk", true, "notices"],
+    ["Office Contacts", "/contacts", true, "profile"],
+    ["Library Search", "/library", true, "courses"],
   ] as const;
 
   return (
@@ -85,7 +89,7 @@ export default function DashboardPage() {
       </header>
 
       <section className="tile-grid" aria-label="Campus modules">
-        {tiles.map(([label, href, enabled, icon]) => (
+        {tiles.filter(([, href]) => href !== "/library" || modules.data?.enabled.includes("library")).map(([label, href, enabled, icon]) => (
           <a key={label} className={`module-tile ${enabled ? "" : "disabled"}`} href={enabled ? href : undefined} aria-disabled={!enabled} tabIndex={enabled ? 0 : -1}>
             <span className="tile-icon"><PortalIcon name={icon} /></span>
             <strong>{label}</strong>

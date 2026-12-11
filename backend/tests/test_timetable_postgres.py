@@ -25,6 +25,7 @@ from app.events.repository import EventRepository, NoticeRepository, Notificatio
 from app.fees.models import LedgerEntry
 from app.fees.repository import LedgerRepository
 from app.grades.repository import GradeRepository
+from app.services.repository import ServicesRepository
 from app.tenants.models import Tenant
 from app.timetable.models import ClassSession, Exam, MakeupClass
 
@@ -368,4 +369,36 @@ def test_postgresql_events_and_notices_query_plans(postgres_session):
             .all()
         )
         print("PostgreSQL campus notice query plan:\n" + "\n".join(plan))
+        assert any("Execution Time" in line for line in plan)
+
+
+def test_postgresql_services_query_plans(postgres_session):
+    tenant, enrollment = _tenant_enrollment(postgres_session, "services-plan")
+    tenant_id = tenant.id
+    student_id = enrollment.student_id
+    repo = ServicesRepository(postgres_session, tenant_id)
+    connection = postgres_session.connection()
+    executed = []
+
+    def capture(conn, cursor, statement, parameters, context, executemany):
+        executed.append((statement, parameters))
+
+    event.listen(connection, "before_cursor_execute", capture)
+    try:
+        repo.tickets(student_id, 0, 20)
+        repo.search("fictional", 0, 20)
+        repo.contacts()
+    finally:
+        event.remove(connection, "before_cursor_execute", capture)
+
+    assert len(executed) == 3
+    for statement, parameters in executed:
+        plan = (
+            connection.exec_driver_sql(
+                "EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) " + statement, parameters
+            )
+            .scalars()
+            .all()
+        )
+        print("PostgreSQL student services query plan:\n" + "\n".join(plan))
         assert any("Execution Time" in line for line in plan)

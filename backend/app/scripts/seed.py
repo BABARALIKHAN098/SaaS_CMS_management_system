@@ -17,6 +17,7 @@ from app.core.config import settings
 from app.events.models import Announcement, CampusEvent, Notification
 from app.fees.models import LedgerEntry
 from app.grades.models import Assessment, AssessmentResult, CourseResult, GradeScale
+from app.services.models import HelpMessage, HelpTicket, LibraryItem, OfficeContact, TenantModule
 from app.tenants.models import Tenant
 from app.timetable.models import ClassSession, Exam, MakeupClass
 
@@ -41,6 +42,11 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
     sample_pdf_bytes = sample_pdf.getvalue()
     with Session(engine) as session, session.begin():
         for model in (
+            HelpMessage,
+            HelpTicket,
+            LibraryItem,
+            OfficeContact,
+            TenantModule,
             Notification,
             Announcement,
             CampusEvent,
@@ -285,6 +291,26 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
             )
             session.add_all([*scale, historical_offering, assessment])
             session.flush()
+            session.add_all(
+                [
+                    TenantModule(tenant_id=tenant_id, module="library"),
+                    LibraryItem(
+                        tenant_id=tenant_id,
+                        title="Fictional Guide to Campus Research",
+                        author="Demo Library Team",
+                        category="Research",
+                        isbn="9780000000019",
+                        shelf_location="Demo A-12",
+                    ),
+                    OfficeContact(
+                        tenant_id=tenant_id,
+                        office_name="Fictional Registrar Office",
+                        role="Student records",
+                        email="registrar@example.invalid",
+                        hours="Monday to Friday, 09:00 to 16:00",
+                    ),
+                ]
+            )
             campus_event = CampusEvent(
                 id=stable_id(slug, "event", "orientation"),
                 tenant_id=tenant_id,
@@ -333,6 +359,27 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
                 session.add(student)
                 session.flush()
 
+                if student_index == 0:
+                    ticket = HelpTicket(
+                        id=stable_id(slug, "ticket", "welcome"),
+                        tenant_id=tenant_id,
+                        student_id=student.id,
+                        category="Student records",
+                        subject="Fictional enrollment question",
+                        description="Where can I view my course enrollments?",
+                        status="open",
+                        created_at=datetime.combine(today - timedelta(days=1), time(9), tzinfo=UTC),
+                    )
+                    session.add(ticket)
+                    session.flush()
+                    session.add(
+                        HelpMessage(
+                            tenant_id=tenant_id,
+                            ticket_id=ticket.id,
+                            author_type="staff",
+                            body="Open Enrolled Courses from your dashboard.",
+                        )
+                    )
                 if student_index == 0:
                     session.add(
                         Notification(

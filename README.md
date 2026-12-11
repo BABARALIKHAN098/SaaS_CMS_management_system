@@ -165,3 +165,14 @@ Open Events for the upcoming and past schedules and Announcements for notices ta
 - `GET /api/v1/me/announcements`
 - `GET /api/v1/me/notifications`
 - `POST /api/v1/me/notifications/{notification_id}/read`
+
+## Student services
+
+Use Help Desk to open a ticket and reply to an open thread. Library Search finds titles, authors, or ISBNs in the tenant catalog. Office Contacts lists the campus offices and their hours.
+
+- `GET /api/v1/me/modules`
+- `GET /api/v1/me/help-desk/tickets`, `POST /api/v1/me/help-desk/tickets`
+- `GET /api/v1/me/help-desk/tickets/{ticket_id}`
+- `POST /api/v1/me/help-desk/tickets/{ticket_id}/messages`
+- `GET /api/v1/me/library/search`
+- `GET /api/v1/me/contacts`
