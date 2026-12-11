@@ -1,4 +1,5 @@
 from datetime import UTC, date, datetime, time, timedelta
+from decimal import Decimal
 from io import BytesIO
 from uuid import NAMESPACE_URL, UUID, uuid5
 
@@ -13,6 +14,7 @@ from app.assignments.models import Assignment, Submission
 from app.attendance.models import AttendanceRecord
 from app.auth.models import AuditLog, RefreshToken, User
 from app.core.config import settings
+from app.grades.models import Assessment, AssessmentResult, CourseResult, GradeScale
 from app.tenants.models import Tenant
 from app.timetable.models import ClassSession, Exam, MakeupClass
 
@@ -37,6 +39,10 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
     sample_pdf_bytes = sample_pdf.getvalue()
     with Session(engine) as session, session.begin():
         for model in (
+            AssessmentResult,
+            Assessment,
+            CourseResult,
+            GradeScale,
             Submission,
             Assignment,
             Exam,
@@ -239,6 +245,40 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
                 )
             )
 
+            scale = [
+                GradeScale(
+                    tenant_id=tenant_id,
+                    minimum_percentage=Decimal(minimum),
+                    letter_grade=letter,
+                    grade_points=Decimal(points),
+                    failed=letter == "F",
+                )
+                for minimum, letter, points in (
+                    (85, "A", 4),
+                    (75, "B", 3),
+                    (65, "C", 2),
+                    (50, "D", 1),
+                    (0, "F", 0),
+                )
+            ]
+            historical_offering = CourseOffering(
+                id=stable_id(slug, "offering", "historical"),
+                tenant_id=tenant_id,
+                course_id=courses[0].id,
+                term_id=previous_term.id,
+                section="A",
+                instructor_name="Fictional Instructor",
+            )
+            assessment = Assessment(
+                tenant_id=tenant_id,
+                course_offering_id=offerings[0].id,
+                name="Fictional midterm",
+                category="Exam",
+                total_marks=Decimal(40),
+                weight=Decimal(40),
+            )
+            session.add_all([*scale, historical_offering, assessment])
+            session.flush()
             for student_index in range(10):
                 registration = f"{short_code}-FIC-{student_index + 1:03d}"
                 user = User(
@@ -265,6 +305,30 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
                 session.add(student)
                 session.flush()
 
+                historical_enrollment = Enrollment(
+                    id=stable_id(slug, "enrollment", f"{registration}:historical"),
+                    tenant_id=tenant_id,
+                    student_id=student.id,
+                    course_offering_id=historical_offering.id,
+                    status="completed",
+                    enrolled_at=datetime.combine(previous_term.start_date, time.min, tzinfo=UTC),
+                )
+                session.add(historical_enrollment)
+                session.flush()
+                historical_total = Decimal(88 - student_index * 5)
+                band = next(item for item in scale if historical_total >= item.minimum_percentage)
+                session.add(
+                    CourseResult(
+                        tenant_id=tenant_id,
+                        enrollment_id=historical_enrollment.id,
+                        total=historical_total,
+                        letter_grade=band.letter_grade,
+                        grade_points=band.grade_points,
+                        failed=band.failed,
+                        semester_number=1,
+                        published=True,
+                    )
+                )
                 enrollment_count = 5 + student_index % 2
                 for course_index, offering in enumerate(offerings[:enrollment_count]):
                     enrollment_id = stable_id(slug, "enrollment", f"{registration}:{offering.id}")
@@ -280,13 +344,22 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
                     )
                     session.add(enrollment)
                     session.flush()
+                    if course_index == 0:
+                        session.add(
+                            AssessmentResult(
+                                tenant_id=tenant_id,
+                                course_offering_id=offering.id,
+                                enrollment_id=enrollment_id,
+                                assessment_id=assessment.id,
+                                marks_obtained=Decimal(36 - student_index),
+                                published=True,
+                            )
+                        )
                     if student_index == 0 and course_index in (1, 2):
                         assignment = assignments[offering.id]
                         session.add(
                             Submission(
-                                id=stable_id(
-                                    slug, "submission", f"{registration}:{assignment.id}"
-                                ),
+                                id=stable_id(slug, "submission", f"{registration}:{assignment.id}"),
                                 tenant_id=tenant_id,
                                 assignment_id=assignment.id,
                                 enrollment_id=enrollment_id,

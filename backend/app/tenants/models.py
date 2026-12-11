@@ -29,6 +29,7 @@ class Tenant(UUIDPrimaryKey, Timestamped, Base):
     submission_upload_limit_mb: Mapped[int] = mapped_column(
         Integer, nullable=False, default=10, server_default="10"
     )
+    grade_comparison_minimum: Mapped[int] = mapped_column(default=5, server_default="5")
     timezone: Mapped[str] = mapped_column(
         String(64), nullable=False, default="UTC", server_default="UTC"
     )

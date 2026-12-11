@@ -102,3 +102,12 @@ Copy this block for each new spec.
 - Production JavaScript: 722,294 bytes before and 753,741 after, uncompressed across all generated JavaScript assets. The fixed-size tenant logo uses a direct browser image to avoid shipping unused optimization code.
 - Lighthouse on the local production build, two mobile trials: sign-in performance 89–99 before and 99 after. Dashboard performance 89–95 before and 83–85 after. Accessibility was 100 throughout. The slower dashboard showed more main-thread blocking, while measured layout shift fell from 0.055 to 0.024 in the first trial.
 - Evidence: [before and after screenshots](spec-08-evidence/) and the `portal-browser-results` GitHub Actions artifact.
+
+### Spec 09B: Grades and Results
+
+- Status: implemented on `spec-09b-grades` using the approved discovery defaults. GitHub CI and merge verification are pending.
+- Prerequisites: fetched `origin` and verified clean `main` matched `origin/main` at `bf9fb23` before branching. Spec 08 was merged in PR #6, superseding the pending merge status above.
+- Handover discrepancy: Spec 07A stores submission PDFs in the database and serves assignment briefs to enrolled students. Student submission downloads were deferred. The graded status does not store earned marks, so assignment integration needs confirmation.
+- Discovery Note: [Grades and Results](discovery/grades.md).
+- Isolation proof: removing the base tenant filter failed the cross-tenant repository assertion. Removing the grades ownership filter failed the route suite with an extra enrollment. Both filters were restored.
+- Local demo HTTP timings over five requests each on SQLite averaged 62.4 ms for grades, 28.0 ms for grade detail, and 48.7 ms for results. PostgreSQL EXPLAIN is configured in CI.

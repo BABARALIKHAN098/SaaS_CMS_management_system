@@ -337,3 +337,19 @@ test("the development gallery previews both themes without sign-in", async ({ pa
   await expect(page.locator(".design-gallery")).toHaveCSS("color-scheme", "dark");
   await expectAccessible(page, "dark gallery");
 });
+
+test("demo-a opens published grades and historical results", async ({ page }) => {
+  test.setTimeout(60_000);
+  await signInAsDemoA(page);
+  await page.getByRole("link", { name: "Grades and Results" }).click();
+  await expect(page.getByRole("heading", { name: "Grades", exact: true })).toBeVisible();
+  await expectAccessible(page, "grades");
+  await page.getByRole("link", { name: "Fictional Course 01" }).click();
+  await expect(page.getByText("Fictional midterm")).toBeVisible();
+  await expectAccessible(page, "grade detail");
+  await page.getByRole("link", { name: "Back to grades" }).click();
+  await page.getByRole("link", { name: "View results and GPA" }).click();
+  await expect(page.getByRole("heading", { name: "CGPA including failed courses" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Classmate comparison" })).toBeVisible();
+  await expectAccessible(page, "results");
+});

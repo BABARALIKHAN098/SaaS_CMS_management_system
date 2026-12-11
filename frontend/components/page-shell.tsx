@@ -9,7 +9,7 @@ import { useAuth, useTheme } from "./providers";
 
 const navigation = [
   { label: "Student portal", links: [["/dashboard", "Home"], ["/profile", "Profile"]] },
-  { label: "Learning", links: [["/courses", "Courses"], ["/assignments", "Assignments"], ["/attendance", "Attendance"], ["/exams", "Exams"], ["/timetable", "Timetable"]] },
+  { label: "Learning", links: [["/courses", "Courses"], ["/assignments", "Assignments"], ["/grades", "Grades"], ["/results", "Results"], ["/attendance", "Attendance"], ["/exams", "Exams"], ["/timetable", "Timetable"]] },
 ];
 
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
