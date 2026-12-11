@@ -311,3 +311,29 @@ test("mobile navigation opens, closes with Escape, and restores focus", async ({
   await expect(drawer).toBeHidden();
   await expect(menu).toBeFocused();
 });
+
+test("desktop navigation and account actions are keyboard accessible", async ({ page }) => {
+  await signInAsDemoA(page);
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  const navigation = page.getByRole("navigation", { name: "Primary navigation" });
+  await expect(navigation.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+  await menu.click();
+  await expect(navigation).toBeHidden();
+  await menu.click();
+  await expect(navigation).toBeVisible();
+  const account = page.getByRole("button", { name: /Account/ });
+  await account.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Account" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(account).toBeFocused();
+});
+
+test("the development gallery previews both themes without sign-in", async ({ page }) => {
+  await page.goto("/design");
+  await expect(page.getByRole("heading", { name: "Portal design guide" })).toBeVisible();
+  await expectAccessible(page, "light gallery");
+  await page.getByRole("button", { name: "Dark preview" }).click();
+  await expect(page.locator(".design-gallery")).toHaveCSS("color-scheme", "dark");
+  await expectAccessible(page, "dark gallery");
+});

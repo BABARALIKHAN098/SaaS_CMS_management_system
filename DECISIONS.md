@@ -77,3 +77,7 @@
 - Respect the operating system color scheme on first visit. An explicit choice is stored in the browser and applied before hydration.
 - Keep the original tenant color for branded fills. Choose the higher-contrast foreground from black and white and move the hover fill away from that foreground.
 - Use the native modal dialog for mobile navigation so the browser manages the modal focus scope and Escape dismissal.
+
+- Portal navigation lists existing destinations and uses a grouped sidebar on desktop and modal drawer on narrower screens. Future modules retain their existing placeholders.
+- The module icons and empty-state illustration are original repository assets with no external asset dependency. Tenant logo and sign-in images are supplied by the tenant.
+- The development gallery uses a development-only Next.js page extension so the route and gallery bundle are absent from the production build.

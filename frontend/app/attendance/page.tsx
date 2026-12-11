@@ -30,6 +30,7 @@ export default function AttendancePage() {
       {resource.status === "success" && resource.data && (
         <AttendanceCollection
           items={resource.data.items}
+          threshold={resource.data.minimum_percent}
           page={page}
           pageSize={pageSize}
           total={resource.data.total}

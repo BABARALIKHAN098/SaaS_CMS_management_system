@@ -92,9 +92,13 @@ Copy this block for each new spec.
 
 ### Spec 08: Visual Design System and Styling Polish
 
-- Status: first implementation pass in progress on `spec-08-design-system`. Spec 07A merged after CI passed.
-- Scope of this pass: central color, typography, spacing, radius and motion tokens, tenant color contrast, persistent light and dark modes, and mobile navigation.
-- Baseline production JavaScript: 722,294 bytes across 24 files in `frontend/.next/static` before the design changes, measured uncompressed with `npm run build`.
-- First-pass production JavaScript: 728,338 bytes across 24 files, up 6,044 bytes from baseline.
-- Verification: frontend lint, type check, production build, 34 unit tests and 10 Playwright tests passed. Axe reported zero violations on scanned pages, including dark login and dashboard.
-- Open work: component gallery, branding assets, full page polish, print styles, complete responsive screenshot and accessibility matrices, Lighthouse comparisons, and the full component catalogue.
+- Status: implemented on `spec-08-design-system`. GitHub CI and merge verification follow the feature-branch checks.
+- Shared UI: tenant contrast tokens, remembered light and dark modes, original module icons, grouped desktop sidebar, mobile drawer, account dialog, and status feedback.
+- Sign-in and dashboard: tenant logo fallback, password visibility, stable loading action, student header, module tiles, and summary panels.
+- Courses, attendance, profile and assignments: shared tables and cards, detail breadcrumbs, attendance minimum markers, profile avatar, and status badges.
+- Timetable and exams: tinted class blocks, makeup and cancelled labels, exam type and completed badges, and print styling. Attendance summary is also printable.
+- Production builds exclude the local component gallery. Grades, fees, events, help desk, and library routes are absent.
+- Local verification: frontend lint, TypeScript, production build, and 34 unit tests passed. The 12 browser journeys passed across the full run and the gallery rerun. All four tenant and color-scheme audits passed, producing 220 screenshots across 11 routes and five widths. Axe found zero violations in the passing scans.
+- Production JavaScript: 722,294 bytes before and 753,741 after, uncompressed across all generated JavaScript assets. The fixed-size tenant logo uses a direct browser image to avoid shipping unused optimization code.
+- Lighthouse on the local production build, two mobile trials: sign-in performance 89–99 before and 99 after. Dashboard performance 89–95 before and 83–85 after. Accessibility was 100 throughout. The slower dashboard showed more main-thread blocking, while measured layout shift fell from 0.055 to 0.024 in the first trial.
+- Evidence: [before and after screenshots](spec-08-evidence/) and the `portal-browser-results` GitHub Actions artifact.

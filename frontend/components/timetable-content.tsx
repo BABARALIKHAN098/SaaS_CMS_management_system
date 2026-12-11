@@ -1,5 +1,6 @@
 "use client";
 
+import { StatusBadge } from "./status-badge";
 import type { MakeupClassItem, TimetableDayItem, WeekTimetableItem } from "../lib/api/client";
 
 export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -12,7 +13,7 @@ export function ClassEntry({ item, timezone }: { item: WeekTimetableItem | Timet
       <h2>{item.course_code} · {item.course_title}</h2>
       <p>{item.instructor_name}</p>
       <p>{item.start_time}–{item.end_time} · {item.room ?? "Room not assigned"}</p>
-      {makeup && <p><strong>Makeup</strong>{cancelled ? " · " : ""}{cancelled && <strong>Cancelled</strong>}</p>}
+      {makeup && <p><StatusBadge>Makeup</StatusBadge> {cancelled && <StatusBadge tone="danger">Cancelled</StatusBadge>}</p>}
       {timezone && <p className="timezone-note">{timezone}</p>}
     </article>
   );

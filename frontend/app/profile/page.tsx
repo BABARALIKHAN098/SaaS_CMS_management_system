@@ -35,7 +35,7 @@ export default function ProfilePage() {
   if (auth.sessionExpired) return <PageShell><SessionExpiredState /></PageShell>;
   return (
     <PageShell>
-      <header className="page-heading"><p className="eyebrow">Account</p><h1>My Profile</h1></header>
+      <header className="student-header"><div className="avatar" aria-hidden="true">{profile?.full_name.charAt(0) ?? "S"}</div><div><p className="eyebrow">Account</p><h1>My Profile</h1></div></header>
       {status === "loading" && <LoadingState />}
       {status === "error" && <ErrorState onRetry={() => {
         setFetchStatus("loading");

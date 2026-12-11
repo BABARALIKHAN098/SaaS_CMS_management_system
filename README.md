@@ -135,4 +135,8 @@ Run the end-to-end commands from the host after `docker compose up --build`; the
 
 The portal starts in your operating system's light or dark appearance. After signing in, use **Dark mode** in the top bar to change it. The choice applies to subsequent visits on the same browser and portal address.
 
+Start the frontend with `npm run dev` and open `http://localhost:3000/design` for the local component gallery. Use **Dark preview** to inspect its dark appearance.
+
+With the fictional demo backend running, set `SPEC08_VISUALS=1` before running `npm run test:e2e` to capture the two-tenant viewport matrix. Playwright saves PNGs under `frontend/test-results`.
+
 See [the design system](docs/DESIGN.md) for the shared tokens and tenant branding.

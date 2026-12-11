@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { StatusBadge } from "./status-badge";
 import type {
   AttendanceRecordItem,
   AttendanceSummaryItem,
@@ -93,12 +94,12 @@ export function CourseDetailContent({ item }: { item: EnrollmentDetail }) {
   );
 }
 
-export function AttendanceCollection({ items, page, pageSize, total, onPageChange }: { items: AttendanceSummaryItem[]; page: number; pageSize: number; total: number; onPageChange: (page: number) => void }) {
+export function AttendanceCollection({ items, page, pageSize, total, onPageChange, threshold }: { threshold?: number; items: AttendanceSummaryItem[]; page: number; pageSize: number; total: number; onPageChange: (page: number) => void }) {
   const rows = items.map((item) => (
     <tr key={item.enrollment_id}>
       <td><Link href={`/attendance/${encodeURIComponent(item.enrollment_id)}`}>{item.course_code}</Link></td>
       <td>{item.course_title}</td><td>{item.total_classes}</td><td>{item.present}</td><td>{item.late}</td><td>{item.absent}</td><td>{item.leave}</td>
-      <td>{item.percent === null ? <><strong>—</strong><small className="block">Not enough classes recorded yet</small></> : <>{item.percent.toFixed(1)}%<ProgressBar value={item.percent} label={`${item.course_code} attendance`} /></>}</td>
+      <td>{item.percent === null ? <><strong>—</strong><small className="block">Not enough classes recorded yet</small></> : <>{item.percent.toFixed(1)}%<ProgressBar value={item.percent} threshold={threshold} label={`${item.course_code} attendance`} /></>}</td>
       <td>{item.at_risk && <strong className="risk-label">Warning: below minimum</strong>}</td>
     </tr>
   ));
@@ -115,7 +116,7 @@ export function AttendanceCollection({ items, page, pageSize, total, onPageChang
         {items.map((item) => <article className="data-card" key={item.enrollment_id}>
           <h2><Link href={`/attendance/${encodeURIComponent(item.enrollment_id)}`}>{item.course_code} · {item.course_title}</Link></h2>
           <dl>{[["Total classes", item.total_classes], ["Present", item.present], ["Late", item.late], ["Absent", item.absent], ["Leave", item.leave]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-          {item.percent === null ? <p><strong>—</strong> Not enough classes recorded yet</p> : <><p>{item.percent.toFixed(1)}%</p><ProgressBar value={item.percent} label={`${item.course_code} attendance`} /></>}
+          {item.percent === null ? <p><strong>—</strong> Not enough classes recorded yet</p> : <><p>{item.percent.toFixed(1)}%</p><ProgressBar value={item.percent} threshold={threshold} label={`${item.course_code} attendance`} /></>}
           {item.at_risk && <p className="risk-label">Warning: below minimum</p>}
         </article>)}
       </div>
@@ -125,16 +126,16 @@ export function AttendanceCollection({ items, page, pageSize, total, onPageChang
 }
 
 export function AttendanceRecordCollection({ items, timezone }: { items: AttendanceRecordItem[]; timezone: string }) {
-  const icon: Record<AttendanceRecordItem["status"], string> = { present: "✓", late: "◷", absent: "×", leave: "↗" };
+  const tone = { present: "success", late: "warning", absent: "danger", leave: "info" } as const;
   return (
     <>
       <table className="responsive-table">
         <caption className="sr-only">Attendance records</caption>
         <thead><tr><th scope="col">Class date</th><th scope="col">Status</th><th scope="col">Remarks</th></tr></thead>
-        <tbody>{items.map((item, index) => <tr key={`${item.class_date}-${index}`}><td>{formatDate(item.class_date, timezone)}</td><td><span aria-hidden="true">{icon[item.status]} </span>{item.status}</td><td>{item.remarks ?? "—"}</td></tr>)}</tbody>
+        <tbody>{items.map((item, index) => <tr key={`${item.class_date}-${index}`}><td>{formatDate(item.class_date, timezone)}</td><td><StatusBadge tone={tone[item.status]}>{item.status}</StatusBadge></td><td>{item.remarks ?? "—"}</td></tr>)}</tbody>
       </table>
       <div className="mobile-card-list">
-        {items.map((item, index) => <article className="data-card" key={`${item.class_date}-${index}`}><h2>{formatDate(item.class_date, timezone)}</h2><p><span aria-hidden="true">{icon[item.status]} </span>{item.status}</p><p>{item.remarks ?? "—"}</p></article>)}
+        {items.map((item, index) => <article className="data-card" key={`${item.class_date}-${index}`}><h2>{formatDate(item.class_date, timezone)}</h2><p><StatusBadge tone={tone[item.status]}>{item.status}</StatusBadge></p><p>{item.remarks ?? "—"}</p></article>)}
       </div>
     </>
   );
