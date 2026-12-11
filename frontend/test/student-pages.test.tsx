@@ -133,7 +133,7 @@ describe("student page content", () => {
     expect(screen.getAllByRole("heading", { name: /FIC101/ }).length).toBeGreaterThan(0);
     expect(screen.getByText("Syllabus")).toBeInTheDocument();
     expect(screen.getByText("Course Contents")).toBeInTheDocument();
-    expect(screen.getAllByText("Arrives in a later release.")).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "Online Classes" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /attendance/i })).toHaveAttribute("href", "/attendance/enrollment-1");
   });
 

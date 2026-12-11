@@ -140,3 +140,13 @@ Copy this block for each new spec.
 - Local verification: eight targeted backend tests, 36 frontend tests, and the Student Services browser journey passed. Axe reported zero violations on the ticket, Help Desk, Library Search, and Office Contacts pages.
 - Isolation proof: the base tenant filter mutation failed the shared cross-tenant test. The ticket ownership mutation allowed another student to open a ticket and failed the ownership assertion. Both mutations were restored.
 - Query counts excluding authentication: one each for the ticket list and contacts, two for ticket detail and library search. Local SQLite HTTP averages were 13.2 ms for the ticket list, 15.9 ms for library search, and 12.8 ms for contacts. PostgreSQL EXPLAIN is configured in CI.
+
+### Spec 09F: Course Materials and Online Classes
+
+- Part E merged through PR #10 at `d53b1a2` after all CI checks passed.
+- Branch: `spec-09f-reference-modules`.
+- Discovery Note: [Course Materials and Online Classes](discovery/course-materials.md).
+- Scope: enrolled course access to syllabi, course contents, and external meetings. PLO, QEC and Read Quran remain deferred.
+- Query counts excluding authentication: two per route, one to resolve active enrollment and one to read the offering resource. With concurrent browser and test workloads, the first timing run had outliers above 500 ms. The repeat without those processes averaged 40.3–51.5 ms across the four local SQLite endpoints, with a maximum of 97.9 ms. PostgreSQL EXPLAIN runs in CI.
+- Both isolation mutations failed as expected and were restored. A second student can download the same file using their own active enrollment in its offering.
+- Local verification: 25 targeted backend tests, 36 frontend tests, and the course resource browser journey passed. Axe found zero violations on the three resource pages. Protected PDF download passed in Playwright.

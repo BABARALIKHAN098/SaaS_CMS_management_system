@@ -40,6 +40,10 @@ PROTECTED_ROUTES = (
     "/api/v1/me/help-desk/tickets/{ticket_id}/messages",
     "/api/v1/me/library/search",
     "/api/v1/me/contacts",
+    "/api/v1/me/enrollments/{id}/syllabus",
+    "/api/v1/me/enrollments/{id}/contents",
+    "/api/v1/me/enrollments/{id}/contents/{item_id}/file",
+    "/api/v1/me/enrollments/{id}/online-classes",
     "/api/v1/me/assignments",
     "/api/v1/me/assignments/{assignment_id}",
     "/api/v1/me/assignments/{assignment_id}/brief",
@@ -161,6 +165,12 @@ def test_reusable_protected_route_suite_prevents_cross_tenant_and_cross_student(
                 else:
                     result = client.get(path, headers=auth_headers(token))
                 assert result.status_code == 404
+            continue
+        if route.endswith("/{item_id}/file"):
+            enrollment_id = student_portal["enrollments"]["a1-enrolled"].id
+            path = route.format(id=enrollment_id, item_id=uuid4())
+            for token in (token_a, token_a2, token_b):
+                assert client.get(path, headers=auth_headers(token)).status_code == 404
             continue
         if "{id}" in route:
             path_a = route.replace("{id}", str(student_portal["enrollments"]["a1-enrolled"].id))

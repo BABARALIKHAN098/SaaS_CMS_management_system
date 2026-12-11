@@ -86,10 +86,13 @@ export function CourseDetailContent({ item }: { item: EnrollmentDetail }) {
         </dl>
         <Link href={`/attendance/${encodeURIComponent(item.id)}`}>View this course&apos;s attendance</Link>
       </section>
-      <div className="panel-grid two-columns">
-        <section className="panel placeholder-panel"><h2>Syllabus</h2><p>Arrives in a later release.</p></section>
-        <section className="panel placeholder-panel"><h2>Course Contents</h2><p>Arrives in a later release.</p></section>
-      </div>
+      {item.status === "enrolled" && (
+        <div className="panel-grid">
+          <section className="panel"><h2><Link href={"/courses/" + item.id + "/syllabus"}>Syllabus</Link></h2></section>
+          <section className="panel"><h2><Link href={"/courses/" + item.id + "/contents"}>Course Contents</Link></h2></section>
+          <section className="panel"><h2><Link href={"/courses/" + item.id + "/online-classes"}>Online Classes</Link></h2></section>
+        </div>
+      )}
     </>
   );
 }

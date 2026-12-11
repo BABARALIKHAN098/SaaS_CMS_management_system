@@ -11,9 +11,11 @@ from sqlalchemy.orm import Session
 
 from app.academics.models import Course, CourseOffering, Enrollment, Program, Student, Term
 from app.assignments.models import Assignment, Submission
+from app.assignments.pdf import validate_pdf
 from app.attendance.models import AttendanceRecord
 from app.auth.models import AuditLog, RefreshToken, User
 from app.core.config import settings
+from app.course_resources.models import CourseMaterial, CourseSyllabus, OnlineSession
 from app.events.models import Announcement, CampusEvent, Notification
 from app.fees.models import LedgerEntry
 from app.grades.models import Assessment, AssessmentResult, CourseResult, GradeScale
@@ -40,8 +42,12 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
     sample_pdf = BytesIO()
     pdf_writer.write(sample_pdf)
     sample_pdf_bytes = sample_pdf.getvalue()
+    validate_pdf(sample_pdf_bytes)
     with Session(engine) as session, session.begin():
         for model in (
+            CourseMaterial,
+            CourseSyllabus,
+            OnlineSession,
             HelpMessage,
             HelpTicket,
             LibraryItem,
@@ -152,6 +158,50 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
                 session.add(offering)
             session.flush()
 
+            introductory_offering = offerings[0]
+            folder = CourseMaterial(
+                tenant_id=tenant_id,
+                course_offering_id=introductory_offering.id,
+                kind="folder",
+                title="Week one",
+            )
+            session.add(folder)
+            session.flush()
+            session.add_all(
+                [
+                    CourseSyllabus(
+                        tenant_id=tenant_id,
+                        course_offering_id=introductory_offering.id,
+                        overview="Introduction to the fictional course.",
+                        outcomes="Identify and explain the foundational topics.",
+                        grading="Coursework and final assessment.",
+                    ),
+                    CourseMaterial(
+                        tenant_id=tenant_id,
+                        course_offering_id=introductory_offering.id,
+                        parent_id=folder.id,
+                        kind="pdf",
+                        title="Fictional study guide",
+                        file_name="fictional-study-guide.pdf",
+                        file_content=sample_pdf_bytes,
+                    ),
+                    CourseMaterial(
+                        tenant_id=tenant_id,
+                        course_offering_id=introductory_offering.id,
+                        parent_id=folder.id,
+                        kind="link",
+                        title="Fictional reading list",
+                        url="https://example.invalid/reading-list",
+                    ),
+                    OnlineSession(
+                        tenant_id=tenant_id,
+                        course_offering_id=introductory_offering.id,
+                        title="Fictional online review",
+                        starts_at=datetime.combine(today + timedelta(days=2), time(10), tzinfo=UTC),
+                        url="https://example.invalid/online-review",
+                    ),
+                ]
+            )
             assignments = {}
             for index, offering in enumerate(offerings[:4]):
                 assignment = Assignment(

@@ -2,7 +2,6 @@ from datetime import UTC, datetime
 from math import ceil
 from pathlib import PurePath
 from typing import Annotated, Literal
-from urllib.parse import quote
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
@@ -17,6 +16,7 @@ from app.assignments.schemas import AssignmentItem, AssignmentList, SubmissionRe
 from app.auth.models import AuditLog
 from app.core.database import get_db
 from app.core.dependencies import require_role
+from app.core.files import pdf_attachment
 from app.core.schemas import ErrorResponse
 from app.core.security import CurrentContext
 
@@ -61,9 +61,7 @@ def _item(row, now: datetime) -> AssignmentItem:
         deadline_at=deadline,
         timezone=timezone,
         days_left=(
-            None
-            if now >= deadline
-            else max(1, ceil((deadline - now).total_seconds() / 86400))
+            None if now >= deadline else max(1, ceil((deadline - now).total_seconds() / 86400))
         ),
         availability=assignment.availability,
         brief_available=assignment.brief_content is not None,
@@ -164,18 +162,8 @@ def download_brief(
     )
     if assignment is None or assignment.brief_content is None:
         raise HTTPException(status_code=404, detail="not_found")
-    filename = PurePath(
-        (assignment.brief_file_name or "assignment-brief.pdf").replace("\\", "/")
-    ).name
-    disposition = f"attachment; filename*=UTF-8''{quote(filename, safe='')}"
-    return Response(
-        content=assignment.brief_content,
-        media_type="application/pdf",
-        headers={
-            "Content-Disposition": disposition,
-            "X-Content-Type-Options": "nosniff",
-            "Cache-Control": "no-store",
-        },
+    return pdf_attachment(
+        assignment.brief_content, assignment.brief_file_name or "assignment-brief.pdf"
     )
 
 

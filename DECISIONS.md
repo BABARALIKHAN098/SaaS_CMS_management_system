@@ -106,3 +106,9 @@
 - Ticket creation is limited to five tickets in a rolling hour for a student. PostgreSQL row locking serializes creation and protects replies from a concurrent status change.
 - Library Search is enabled per tenant through the module settings. Searches use case-insensitive literal prefixes for title, author, and ISBN. Results stay within the verified student's tenant.
 - Staff replies and office contacts use fictional demo data.
+
+## Spec 09F course materials and online classes
+
+- Access follows active enrollment in the specific tenant offering. A syllabus and session list belong to the offering, while materials also support folders.
+- Course PDFs use the same private attachment response as assignment briefs. Resource metadata queries omit PDF bytes, and demo PDFs pass the assignment validator before seeding.
+- Only HTTPS resource and meeting URLs are emitted. External links suppress the referrer.
