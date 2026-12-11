@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react";
 import { DateRangeFilter } from "../../components/date-range-filter";
 import { LoadingSkeleton, ProgressBar } from "../../components/dashboard-panels";
-import { EmptyState, ErrorState } from "../../components/page-states";
+import { BackLink, EmptyState, ErrorState } from "../../components/page-states";
+import { Pagination } from "../../components/student-content";
 import { StatusBadge } from "../../components/status-badge";
 
 export default function DesignGallery() {
   const [dark, setDark] = useState(false);
   const [message, setMessage] = useState("");
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -23,7 +25,7 @@ export default function DesignGallery() {
   return (
     <main className={`page-content design-gallery ${dark ? "design-dark" : "design-light"}`}>
       <header className="page-heading">
-        <h1>Portal design guide</h1>
+        <h1 id="component-guide">Portal design guide</h1>
         <button type="button" className="button button-secondary" aria-pressed={dark} onClick={() => setDark(!dark)}>Dark preview</button>
       </header>
       <section className="panel">
@@ -73,6 +75,11 @@ export default function DesignGallery() {
           </table>
         </div>
         <article className="data-card"><h3>FIC 101</h3><p>Fictional course</p></article>
+      </section>
+      <section className="panel">
+        <h2>Navigation</h2>
+        <BackLink href="#component-guide">Back to guide</BackLink>
+        <Pagination page={page} pageSize={5} total={15} onPageChange={setPage} />
       </section>
       <section className="panel" aria-label="Loading example"><LoadingSkeleton /></section>
       <EmptyState>No fictional results match this filter.</EmptyState>

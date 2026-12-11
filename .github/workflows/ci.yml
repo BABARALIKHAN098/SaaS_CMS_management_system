@@ -97,7 +97,8 @@ jobs:
       SECRET_KEY: ci-throwaway-secret-that-is-at-least-32-bytes
       ALLOWED_ORIGINS: http://localhost:3000,http://demo-a.localhost:3000,http://demo-b.localhost:3000
       DEMO_PASSWORD: demo-only-change-me
-      RATE_LIMIT_ATTEMPTS: 20
+      # The visual matrix reloads each demo tenant repeatedly from the runner IP.
+      RATE_LIMIT_ATTEMPTS: 100
       NEXT_PUBLIC_API_URL: http://localhost:8000
     steps:
       - uses: actions/checkout@v4
