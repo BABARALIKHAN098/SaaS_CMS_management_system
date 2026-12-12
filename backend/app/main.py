@@ -18,6 +18,7 @@ from app.events.router import router as events_router
 from app.fees.router import router as fees_router
 from app.grades.router import router as grades_router
 from app.services.router import router as services_router
+from app.student_features.router import router as student_features_router
 from app.tenants.router import router as tenants_router
 from app.timetable.router import router as timetable_router
 
@@ -32,6 +33,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(student_features_router, prefix="/api/v1")
 app.include_router(course_resources_router, prefix="/api/v1")
 app.include_router(services_router, prefix="/api/v1")
 app.include_router(events_router, prefix="/api/v1")

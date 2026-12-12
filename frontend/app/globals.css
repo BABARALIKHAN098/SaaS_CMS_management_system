@@ -379,3 +379,26 @@ input, select, textarea { color: var(--text); accent-color: var(--brand-text); }
   min-block-size: 44px;
   justify-self: start;
 }
+
+.quick-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.quick-links a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+}
+
+.theme-save-message {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: var(--space-3);
+  padding: var(--space-2);
+  background: var(--surface);
+  color: var(--text);
+  border: var(--border-width) solid var(--border);
+}

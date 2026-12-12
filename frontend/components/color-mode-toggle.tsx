@@ -1,10 +1,12 @@
-"use client";
+﻿"use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { COLOR_MODE_KEY } from "../lib/color-mode";
+import { getStudentPreferences, saveStudentTheme } from "../lib/api/client";
 
 const preference = "(prefers-color-scheme: dark)";
 const changeEvent = "portal-color-mode-change";
+type Mode = "dark" | "light";
 
 function subscribe(listener: () => void) {
   const query = window.matchMedia(preference);
@@ -21,19 +23,50 @@ function isDark() {
   return mode ? mode === "dark" : window.matchMedia(preference).matches;
 }
 
-export function ColorModeToggle() {
-  const dark = useSyncExternalStore(subscribe, isDark, () => false);
+function applyMode(mode: Mode) {
+  document.documentElement.dataset.colorMode = mode;
+  try {
+    window.localStorage.setItem(COLOR_MODE_KEY, mode);
+  } catch {
+    // The current page can still change appearance when storage is blocked.
+  }
+  window.dispatchEvent(new Event(changeEvent));
+}
 
-  function toggle() {
+export function ColorModeToggle({ persist = false }: { persist?: boolean }) {
+  const dark = useSyncExternalStore(subscribe, isDark, () => false);
+  const changed = useRef(false);
+  const [pending, setPending] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+
+  useEffect(() => {
+    if (!persist) return;
+    let active = true;
+    void getStudentPreferences().then(({ color_mode }) => {
+      if (active && !changed.current && color_mode) applyMode(color_mode);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [persist]);
+
+  async function toggle() {
     const mode = isDark() ? "light" : "dark";
-    document.documentElement.dataset.colorMode = mode;
+    changed.current = true;
+    applyMode(mode);
+    if (!persist) return;
+
+    setPending(true);
+    setSaveFailed(false);
     try {
-      window.localStorage.setItem(COLOR_MODE_KEY, mode);
+      await saveStudentTheme(mode);
     } catch {
-      // The current page can still change appearance when storage is blocked.
+      setSaveFailed(true);
+    } finally {
+      setPending(false);
     }
-    window.dispatchEvent(new Event(changeEvent));
   }
 
-  return <button className="color-mode-toggle" type="button" aria-pressed={dark} onClick={toggle}>Dark mode</button>;
+  return <>
+    <button className="color-mode-toggle" type="button" aria-pressed={dark} disabled={pending} onClick={() => void toggle()}>Dark mode</button>
+    {saveFailed && <span className="theme-save-message" role="status">Theme changed on this device only.</span>}
+  </>;
 }

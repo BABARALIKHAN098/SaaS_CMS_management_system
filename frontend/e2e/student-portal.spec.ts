@@ -272,7 +272,7 @@ test("course filters, row links, and pagination controls are keyboard reachable 
   expect(focusRings.every(Boolean)).toBe(true);
 });
 
-test("theme follows the operating system and preserves overrides across reloads", async ({ page }) => {
+test("theme follows the operating system and preserves overrides across devices", async ({ page, browser }) => {
   test.setTimeout(60_000);
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.goto("/login");
@@ -284,7 +284,10 @@ test("theme follows the operating system and preserves overrides across reloads"
   const toggle = page.getByRole("button", { name: "Dark mode" });
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await expectAccessible(page, "dark dashboard");
+  const save = page.waitForResponse((response) => response.url().endsWith("/api/v1/me/preferences")
+    && response.request().method() === "PUT");
   await toggle.click();
+  expect((await save).ok()).toBe(true);
   await expect(root).toHaveAttribute("data-color-mode", "light");
   await page.reload();
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
@@ -298,6 +301,14 @@ test("theme follows the operating system and preserves overrides across reloads"
     return animation;
   });
   expect(skeletonMotion).toBe("none");
+  const otherDevice = await browser.newContext({ baseURL: "http://localhost:3000", colorScheme: "dark" });
+  try {
+    const otherPage = await otherDevice.newPage();
+    await signInAsDemoA(otherPage);
+    await expect(otherPage.locator("html")).toHaveAttribute("data-color-mode", "light");
+  } finally {
+    await otherDevice.close();
+  }
 });
 
 test("mobile navigation opens, closes with Escape, and restores focus", async ({ page }) => {
@@ -433,4 +444,14 @@ test("demo-a opens course resources and downloads an enrolled course PDF", async
   const meeting = page.getByRole("link", { name: "Open meeting link" });
   await expect(meeting).toHaveAttribute("rel", "noopener noreferrer");
   await expectAccessible(page, "online classes");
+});
+
+test("demo-a navigates from quick links to the academic calendar", async ({ page }) => {
+  await signInAsDemoA(page);
+  await page.getByRole("navigation", { name: "Quick links" }).getByRole("link", { name: "Academic dates" }).click();
+  await expect(page.getByRole("heading", { name: "Fictional registration window" })).toBeVisible();
+  await expectAccessible(page, "academic calendar");
+  await page.getByLabel("From", { exact: true }).fill("2099-01-01");
+  await page.getByRole("button", { name: "Apply dates" }).click();
+  await expect(page.getByText("No academic dates match this range.")).toBeVisible();
 });

@@ -150,3 +150,13 @@ Copy this block for each new spec.
 - Query counts excluding authentication: two per route, one to resolve active enrollment and one to read the offering resource. With concurrent browser and test workloads, the first timing run had outliers above 500 ms. The repeat without those processes averaged 40.3–51.5 ms across the four local SQLite endpoints, with a maximum of 97.9 ms. PostgreSQL EXPLAIN runs in CI.
 - Both isolation mutations failed as expected and were restored. A second student can download the same file using their own active enrollment in its offering.
 - Local verification: 25 targeted backend tests, 36 frontend tests, and the course resource browser journey passed. Axe found zero violations on the three resource pages. Protected PDF download passed in Playwright.
+
+### Spec 09G: Calendar, Quick Links, and Theme Preferences
+
+- Part F merged through PR #11 at `39889dc` after all CI checks passed.
+- Branch: `spec-09g-student-features`.
+- Discovery Note: [Calendar, Quick Links, and Theme](discovery/student-features.md).
+- Scope: read-only academic calendar, dashboard quick links, and per-account light or dark mode. The profile stays read-only.
+- Local verification: eight targeted backend tests and 36 frontend tests passed. Both browser journeys passed, with zero axe violations on the calendar, dark login, and dark dashboard.
+- Isolation proof: the calendar tenant mutation included another tenant's event, and the preference ownership mutation changed another student's setting. Both assertions failed as expected. The final browser run started from restored code.
+- Calendar and preference reads each perform one query beyond authentication. Local SQLite averages were 71.1 ms for calendar and 14.5 ms for preference reads. PostgreSQL EXPLAIN is configured in CI.

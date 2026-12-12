@@ -21,6 +21,7 @@ from app.grades.models import Assessment, AssessmentResult, CourseResult, GradeS
 from app.grades.repository import GradeRepository
 from app.scripts.seed import seed_demo_data
 from app.services.models import HelpMessage, HelpTicket, LibraryItem, OfficeContact, TenantModule
+from app.student_features.models import AcademicCalendarEvent
 from app.tenants.models import Tenant
 from app.timetable.models import ClassSession, Exam, MakeupClass
 
@@ -44,6 +45,7 @@ def row_counts(session, tenant_id):
         CampusEvent,
         Announcement,
         Notification,
+        AcademicCalendarEvent,
         CourseMaterial,
         CourseSyllabus,
         OnlineSession,
@@ -103,6 +105,7 @@ def test_seed_rebuilds_expected_rows_for_both_tenants(db_session):
         "course_materials": 3,
         "course_syllabi": 1,
         "online_class_sessions": 1,
+        "academic_calendar_events": 4,
     }
     assert counts == {"demo-a": expected, "demo-b": expected}
     for tenant in tenants:

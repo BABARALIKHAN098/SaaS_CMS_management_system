@@ -11,7 +11,7 @@ import { useResource } from "./use-resource";
 import { useAuth, useTheme } from "./providers";
 
 const navigation = [
-  { label: "Student portal", links: [["/dashboard", "Home"], ["/profile", "Profile"], ["/fees", "Fees and Ledger"], ["/events", "Events"], ["/announcements", "Announcements"]] },
+  { label: "Student portal", links: [["/dashboard", "Home"], ["/profile", "Profile"], ["/fees", "Fees and Ledger"], ["/events", "Events"], ["/announcements", "Announcements"], ["/calendar", "Academic Calendar"]] },
   { label: "Services", links: [["/help-desk", "Help Desk"], ["/contacts", "Office Contacts"], ["/library", "Library Search"]] },
   { label: "Learning", links: [["/courses", "Courses"], ["/assignments", "Assignments"], ["/grades", "Grades"], ["/results", "Results"], ["/attendance", "Attendance"], ["/exams", "Exams"], ["/timetable", "Timetable"]] },
 ];
@@ -55,7 +55,7 @@ export function PageShell({ children }: { children: ReactNode }) {
         <button type="button" className="desktop-menu-toggle" aria-expanded={navigationOpen} aria-controls="desktop-navigation" onClick={() => setNavigationOpen((open) => !open)}>Menu</button>
         <Link className="brand" href="/dashboard"><TenantMark name={name} logo={theme?.logo_url} /><span>{name}</span></Link>
         <Link className="topbar-home" href="/dashboard">Home</Link>
-        <ColorModeToggle />
+        <ColorModeToggle persist={auth.status === "signed-in"} />
         <NotificationsMenu />
         <button type="button" className="account-button" aria-haspopup="dialog" aria-label={initials ? `${initials} Account` : "Account"} onClick={() => account.current?.showModal()}>
           <span aria-hidden="true">{initials || "Account"}</span>

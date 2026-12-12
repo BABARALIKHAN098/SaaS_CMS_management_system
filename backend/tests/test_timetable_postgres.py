@@ -27,6 +27,7 @@ from app.fees.models import LedgerEntry
 from app.fees.repository import LedgerRepository
 from app.grades.repository import GradeRepository
 from app.services.repository import ServicesRepository
+from app.student_features.repository import CalendarRepository, PreferenceRepository
 from app.tenants.models import Tenant
 from app.timetable.models import ClassSession, Exam, MakeupClass
 
@@ -437,4 +438,34 @@ def test_postgresql_course_resource_query_plans(postgres_session):
             .all()
         )
         print("PostgreSQL course resource query plan:\n" + "\n".join(plan))
+        assert any("Execution Time" in line for line in plan)
+
+
+def test_postgresql_calendar_and_preferences_query_plans(postgres_session):
+    tenant, enrollment = _tenant_enrollment(postgres_session, "calendar-plan")
+    tenant_id = tenant.id
+    student_id = enrollment.student_id
+    connection = postgres_session.connection()
+    executed = []
+
+    def capture(conn, cursor, statement, parameters, context, executemany):
+        executed.append((statement, parameters))
+
+    event.listen(connection, "before_cursor_execute", capture)
+    try:
+        CalendarRepository(postgres_session, tenant_id).events(None, None, 0, 20)
+        PreferenceRepository(postgres_session, tenant_id).get_color_mode(student_id)
+    finally:
+        event.remove(connection, "before_cursor_execute", capture)
+
+    assert len(executed) == 2
+    for statement, parameters in executed:
+        plan = (
+            connection.exec_driver_sql(
+                "EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) " + statement, parameters
+            )
+            .scalars()
+            .all()
+        )
+        print("PostgreSQL calendar or preference query plan:\n" + "\n".join(plan))
         assert any("Execution Time" in line for line in plan)
