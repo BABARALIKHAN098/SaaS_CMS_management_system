@@ -32,7 +32,8 @@ for (const tenant of tenants) {
       };
 
       await page.goto(base + "/login");
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(tenant.name === "demo-a" ? "Demo University A" : "Demo University B");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Student Portal");
+      await expect(page.locator(".login-brand")).toHaveText(tenant.name === "demo-a" ? /Demo University A$/ : /Demo University B$/);
       await capture("/login");
       await page.getByLabel("Username", { exact: true }).fill(tenant.username);
       await page.getByLabel("Password", { exact: true }).fill("demo-only-change-me");

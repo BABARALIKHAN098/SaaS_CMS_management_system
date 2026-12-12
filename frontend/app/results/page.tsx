@@ -7,7 +7,7 @@ import { useResource } from "../../components/use-resource";
 import { getResults } from "../../lib/api/client";
 
 function Gpa({ value }: { value: string | null }) {
-  return <p>{value ?? "— No published results"}</p>;
+  return <p className={value == null ? undefined : "metric-value"}>{value ?? "— No published results"}</p>;
 }
 
 export default function ResultsPage() {
@@ -28,7 +28,7 @@ export default function ResultsPage() {
       {results.status === "error" && <ErrorState onRetry={results.retry} />}
       {data && (
         <>
-          <section className="panel-grid" aria-label="Cumulative GPA">
+          <section className="panel-grid two-columns" aria-label="Cumulative GPA">
             <article className="panel"><h2>CGPA including failed courses</h2><Gpa value={data.cgpa_including_failed} /></article>
             <article className="panel"><h2>CGPA excluding failed courses</h2><Gpa value={data.cgpa_excluding_failed} /></article>
           </section>

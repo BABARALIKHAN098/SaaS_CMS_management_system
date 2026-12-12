@@ -34,7 +34,7 @@ export default function LibraryPage() {
     {catalog.status === "empty" && <EmptyState>No titles match your search.</EmptyState>}
     {catalog.status === "success" && <section className="panel-grid" aria-label="Library results">
       {catalog.data?.items.map((item) => <article className="panel" key={item.id}>
-        <h2>{item.title}</h2><p>{item.author}</p><p>{item.availability}</p>
+        <h2>{item.title}</h2><p>{item.author}</p><p className="badge">{item.availability}</p>
         {item.category && <p>Category {item.category}</p>}
         {item.isbn && <p>ISBN {item.isbn}</p>}
         {item.shelf_location && <p>Shelf {item.shelf_location}</p>}

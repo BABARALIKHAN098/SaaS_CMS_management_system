@@ -32,7 +32,7 @@ export default function GradesPage() {
             <article className="panel" key={grade.enrollment_id}>
               <h2><Link href={"/grades/" + grade.enrollment_id}>{grade.course_title}</Link></h2>
               <p>{grade.course_code}</p>
-              <p>{grade.letter_grade ?? "— Pending publication"}</p>
+              <p className={grade.letter_grade ? "metric-value" : undefined}>{grade.letter_grade ?? "— Pending publication"}</p>
             </article>
           ))}
         </section>

@@ -35,7 +35,7 @@ export default function FeesPage() {
       {summary.status === "success" && summary.data && (
         <section className="panel" aria-labelledby="balance-heading">
           <h2 id="balance-heading">Current balance</h2>
-          <p>{formatFee(summary.data.balance_minor, summary.data.currency)}</p>
+          <p className="metric-value">{formatFee(summary.data.balance_minor, summary.data.currency)}</p>
           {summary.data.latest_entry_date && <p>Latest entry {summary.data.latest_entry_date}</p>}
         </section>
       )}
@@ -57,7 +57,7 @@ export default function FeesPage() {
         {ledger.status === "empty" && <EmptyState>No account entries match these dates.</EmptyState>}
         {current && (
           <>
-            <div className="responsive-table-wrap">
+            <div className="responsive-table-wrap ledger-table">
               <table className="responsive-table" aria-label="Account entries">
                 <thead><tr>
                   <th scope="col">Date</th><th scope="col">Description</th><th scope="col">Debit</th>

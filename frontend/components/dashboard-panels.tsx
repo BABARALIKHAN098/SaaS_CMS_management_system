@@ -2,6 +2,7 @@
 
 import type { Dashboard } from "../lib/api/generated";
 import type { AssignmentPage, MakeupClassPage } from "../lib/api/client";
+import { PortalIcon } from "./portal-icon";
 import Link from "next/link";
 
 export function LoadingSkeleton() {
@@ -23,8 +24,9 @@ export function AttendancePanel({ data, status, onRetry }: { data: Dashboard | n
   const percent = data?.overall_attendance_percent ?? null;
   return (
     <section className="panel">
-      <h2>Attendance snapshot</h2>
+      <h2><PortalIcon name="attendance" />Attendance snapshot</h2>
       {percent === null ? <><strong aria-label="Attendance unavailable">—</strong><p>No countable classes have been recorded.</p></> : <><strong>{percent.toFixed(1)}%</strong><ProgressBar value={percent} label="Overall attendance" /></>}
+      <Link href="/attendance">View attendance</Link>
     </section>
   );
 }
@@ -32,7 +34,7 @@ export function AttendancePanel({ data, status, onRetry }: { data: Dashboard | n
 export function CoursesPanel({ data, status, onRetry }: { data: Dashboard | null; status: "loading" | "success" | "error"; onRetry: () => void }) {
   if (status === "loading") return <section className="panel"><LoadingSkeleton /></section>;
   if (status === "error") return <section className="panel"><p>Courses could not be loaded.</p><button className="retry" onClick={onRetry}>Retry</button></section>;
-  return <section className="panel"><h2>Enrolled courses</h2><strong>{data?.enrolled_courses ?? 0}</strong></section>;
+  return <section className="panel"><h2><PortalIcon name="courses" />Enrolled courses</h2><strong>{data?.enrolled_courses ?? 0}</strong><Link href="/courses">View courses</Link></section>;
 }
 
 export function AtRiskPanel({ data, status, onRetry }: { data: Dashboard | null; status: "loading" | "success" | "error"; onRetry: () => void }) {
@@ -41,7 +43,7 @@ export function AtRiskPanel({ data, status, onRetry }: { data: Dashboard | null;
   const courses = data?.at_risk_courses ?? [];
   return (
     <section className="panel">
-      <h2>At-risk courses</h2>
+      <h2><PortalIcon name="alert" />At-risk courses</h2>
       {courses.length === 0 ? <p>No courses are below the attendance threshold.</p> : <ul>{courses.map((course) => <li key={course.enrollment_id}><Link href={`/attendance/${encodeURIComponent(course.enrollment_id)}`}>{course.course_code} — {course.title}</Link><strong>{course.percent.toFixed(1)}%</strong></li>)}</ul>}
     </section>
   );
@@ -49,16 +51,17 @@ export function AtRiskPanel({ data, status, onRetry }: { data: Dashboard | null;
 
 export function MakeupPanel({ data, status, onRetry }: { data: MakeupClassPage | null; status: "loading" | "success" | "empty" | "error" | "expired" | "not-found"; onRetry: () => void }) {
   if (status === "loading") return <section className="panel"><LoadingSkeleton /></section>;
-  if (status === "expired") return <section className="panel"><h2>Upcoming makeup classes</h2><p>Your session expired. Sign in again.</p></section>;
-  if (status === "error") return <section className="panel"><h2>Upcoming makeup classes</h2><p>Makeup classes could not be loaded.</p><button className="retry" onClick={onRetry}>Retry</button></section>;
+  if (status === "expired") return <section className="panel"><h2><PortalIcon name="clock" />Upcoming makeup classes</h2><p>Your session expired. Sign in again.</p></section>;
+  if (status === "error") return <section className="panel"><h2><PortalIcon name="clock" />Upcoming makeup classes</h2><p>Makeup classes could not be loaded.</p><button className="retry" onClick={onRetry}>Retry</button></section>;
   const items = status === "empty" ? [] : (data?.items ?? []).slice(0, 3);
   return (
     <section className="panel">
-      <h2>Upcoming makeup classes</h2>
+      <h2><PortalIcon name="clock" />Upcoming makeup classes</h2>
       {items.length === 0 ? <p>No upcoming makeup classes.</p> : (
         <ul>{items.map((item) => (
           <li key={`${item.course_code}-${item.class_date}-${item.start_time}`}>
-            <span><strong>{item.course_code}</strong> · {item.class_date} · {item.start_time}</span>
+            <strong>{item.course_code}</strong>
+            <time dateTime={item.class_date + "T" + item.start_time}>{new Date(item.class_date + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })} &middot; {item.start_time.slice(0, 5)}</time>
           </li>
         ))}</ul>
       )}
@@ -69,19 +72,19 @@ export function MakeupPanel({ data, status, onRetry }: { data: MakeupClassPage |
 
 export function AssignmentsPanel({ data, status, onRetry }: { data: AssignmentPage | null; status: "loading" | "success" | "empty" | "error" | "expired" | "not-found"; onRetry: () => void }) {
   if (status === "loading") return <section className="panel"><LoadingSkeleton /></section>;
-  if (status === "expired") return <section className="panel"><h2>Upcoming assignments</h2><p>Your session expired. Sign in again.</p></section>;
-  if (status === "error") return <section className="panel"><h2>Upcoming assignments</h2><p>Assignments could not be loaded.</p><button className="retry" onClick={onRetry}>Retry</button></section>;
+  if (status === "expired") return <section className="panel"><h2><PortalIcon name="assignments" />Upcoming assignments</h2><p>Your session expired. Sign in again.</p></section>;
+  if (status === "error") return <section className="panel"><h2><PortalIcon name="assignments" />Upcoming assignments</h2><p>Assignments could not be loaded.</p><button className="retry" onClick={onRetry}>Retry</button></section>;
   const items = status === "empty" ? [] : (data?.items ?? []).slice(0, 3);
   return (
     <section className="panel">
-      <h2>Upcoming assignments</h2>
+      <h2><PortalIcon name="assignments" />Upcoming assignments</h2>
       {items.length === 0 ? <p>No pending assignments.</p> : (
         <ul>{items.map((item) => (
           <li key={item.id}>
             <Link href={`/assignments/${encodeURIComponent(item.id)}`}>
               <strong>{item.course_code}</strong> · {item.title}
             </Link>
-            <span>{item.days_left === null ? "Expired" : `${item.days_left} days left`}</span>
+            <span className="deadline">{item.days_left === null ? "Expired" : `${item.days_left} day${item.days_left === 1 ? "" : "s"} left`}</span>
           </li>
         ))}</ul>
       )}

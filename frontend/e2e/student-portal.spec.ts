@@ -109,6 +109,7 @@ test("demo-a uses timetable and exams without demo-b values", async ({ page }) =
 test("demo-a can view, upload, and replace an assignment PDF", async ({ page }) => {
   await signInAsDemoA(page);
   await page.clock.setFixedTime(new Date());
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
   const assignmentsLink = page
     .getByRole("navigation", { name: "Primary navigation" })
     .getByRole("link", { name: "Assignments" });
@@ -281,7 +282,7 @@ test("theme follows the operating system and preserves overrides across devices"
   await page.goto("/login");
   const root = page.locator("html");
   await expect(root).toHaveCSS("color-scheme", "light dark");
-  await expect(page.locator(".login-panel")).toHaveCSS("background-color", "rgb(23, 34, 51)");
+  await expect(page.locator(".login-panel")).toHaveCSS("background-color", "rgba(23, 34, 51, 0.94)");
   await expectAccessible(page, "dark login");
   await signInAsDemoA(page);
   const toggle = page.getByRole("button", { name: "Dark mode" });
@@ -330,6 +331,8 @@ test("desktop navigation and account actions are keyboard accessible", async ({ 
   await signInAsDemoA(page);
   const menu = page.getByRole("button", { name: "Menu", exact: true });
   const navigation = page.getByRole("navigation", { name: "Primary navigation" });
+  await expect(navigation).toBeHidden();
+  await menu.click();
   await expect(navigation.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
   await menu.click();
   await expect(navigation).toBeHidden();
@@ -405,6 +408,7 @@ test("demo-a checks events, announcements, and the notification inbox", async ({
 test("demo-a uses the help desk, library, and office contacts", async ({ page }) => {
   await signInAsDemoA(page);
   const navigation = page.getByRole("navigation", { name: "Primary navigation" });
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
   await navigation.getByRole("link", { name: "Help Desk" }).click();
   await page.getByRole("link", { name: "Fictional enrollment question" }).click();
   await expect(page.getByText("Open Enrolled Courses from your dashboard.")).toBeVisible();

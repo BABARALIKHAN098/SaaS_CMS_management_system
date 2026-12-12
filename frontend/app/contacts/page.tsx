@@ -20,8 +20,8 @@ export default function ContactsPage() {
     {contacts.status === "success" && <section className="panel-grid" aria-label="Campus offices">
       {contacts.data?.items.map((office) => <article className="panel" key={office.id}>
         <h2>{office.office_name}</h2><p>{office.role}</p>
-        {office.phone && <p>{office.phone}</p>}
-        {office.email && <p>{office.email}</p>}
+        {office.phone && <p><a href={"tel:" + office.phone}>{office.phone}</a></p>}
+        {office.email && <p><a href={"mailto:" + office.email}>{office.email}</a></p>}
         {office.hours && <p>{office.hours}</p>}
       </article>)}
     </section>}

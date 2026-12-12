@@ -87,7 +87,7 @@ export function CourseDetailContent({ item }: { item: EnrollmentDetail }) {
         <Link href={`/attendance/${encodeURIComponent(item.id)}`}>View this course&apos;s attendance</Link>
       </section>
       {item.status === "enrolled" && (
-        <div className="panel-grid">
+        <div className="panel-grid course-resources">
           <section className="panel"><h2><Link href={"/courses/" + item.id + "/syllabus"}>Syllabus</Link></h2></section>
           <section className="panel"><h2><Link href={"/courses/" + item.id + "/contents"}>Course Contents</Link></h2></section>
           <section className="panel"><h2><Link href={"/courses/" + item.id + "/online-classes"}>Online Classes</Link></h2></section>
@@ -150,7 +150,7 @@ export function ProfileContent({ profile }: { profile: MeProfile }) {
     { title: "Academic details", details: [["Program", profile.program_name], ["Department", profile.department_name], ["Current term", profile.current_term_name], ["Status", profile.status]] },
   ];
   return (
-    <div className="panel-grid two-columns">
+    <div className="panel-grid two-columns profile-details">
       {sections.map(({ title, details }) => (
         <section className="panel" key={title}><h2>{title}</h2><dl>{details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "—"}</dd></div>)}</dl></section>
       ))}

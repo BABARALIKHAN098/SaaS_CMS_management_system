@@ -125,3 +125,7 @@
 - Application request logs use route templates and omit user IDs, raw paths, query strings, tokens, and request bodies. The production Uvicorn command disables raw access logs.
 - PostgreSQL backups include stored PDFs. CI restores both fictional tenants into a separate database and compares row counts and PDF checksums.
 - The demo seed operation is scoped to reserved demo tenant slugs. Faculty-side automatic absence when a teacher does not take attendance remains a future Faculty Portal requirement.
+
+## Sign-in campus backdrop
+
+- Generated the fictional campus photograph with the built-in ImageGen tool and encoded it as `frontend/public/campus-sign-in.webp`. The default backdrop is shared across tenants. A tenant's configured sign-in image takes precedence.

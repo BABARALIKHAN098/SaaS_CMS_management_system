@@ -41,7 +41,7 @@ export default function AcademicCalendarPage() {
     {calendar.status === "success" && <section className="panel-grid" aria-label="Academic dates">
       {calendar.data?.items.map((item) => <article className="panel" key={item.id}>
         <h2>{item.title}</h2>
-        <p>{categories[item.category]}</p>
+        <p className="badge">{categories[item.category]}</p>
         <p>
           <time dateTime={item.starts_on}>{date.format(new Date(item.starts_on))}</time>
           {item.ends_on !== item.starts_on && <> through <time dateTime={item.ends_on}>{date.format(new Date(item.ends_on))}</time></>}

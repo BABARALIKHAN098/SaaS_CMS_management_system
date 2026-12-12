@@ -36,7 +36,7 @@ export default function EventsPage() {
         <section className="panel-grid" aria-label="Campus events">
           {events.data?.items.map((item) => <article className="panel" key={item.id}>
             <h2><Link href={"/events/" + item.id}>{item.title}</Link></h2>
-            <p>{new Date(item.starts_at).toLocaleString(undefined, { timeZone: auth.profile?.timezone ?? "UTC" })}</p>
+            <time dateTime={item.starts_at}>{new Date(item.starts_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: auth.profile?.timezone ?? "UTC" })}</time>
             {item.venue && <p>{item.venue}</p>}
           </article>)}
         </section>

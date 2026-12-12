@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import type { ReactNode } from "react";
 import "./tokens.css";
 import "./globals.css";
+import "./modules.css";
 import { colorModeScript } from "../lib/color-mode";
 import { AppProviders } from "../components/providers";
 
