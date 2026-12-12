@@ -61,7 +61,9 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.CheckConstraint(
-            "(kind = 'pdf' AND file_content IS NOT NULL AND url IS NULL) OR (kind = 'link' AND url IS NOT NULL AND file_content IS NULL) OR (kind = 'folder' AND url IS NULL AND file_content IS NULL)",
+            "(kind = 'pdf' AND file_content IS NOT NULL AND url IS NULL) OR "
+            "(kind = 'link' AND url IS NOT NULL AND file_content IS NULL) OR "
+            "(kind = 'folder' AND url IS NULL AND file_content IS NULL)",
             name="ck_course_materials_payload",
         ),
         sa.CheckConstraint("kind IN ('folder', 'link', 'pdf')", name="ck_course_materials_kind"),
