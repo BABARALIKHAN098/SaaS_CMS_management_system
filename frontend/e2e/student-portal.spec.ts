@@ -413,3 +413,24 @@ test("demo-a uses the help desk, library, and office contacts", async ({ page })
   await expect(page.getByRole("heading", { name: "Fictional Registrar Office" })).toBeVisible();
   await expectAccessible(page, "office contacts");
 });
+
+test("demo-a opens course resources and downloads an enrolled course PDF", async ({ page }) => {
+  await signInAsDemoA(page);
+  await page.getByRole("link", { name: "Enrolled Courses", exact: true }).click();
+  await page.getByRole("link", { name: /FIC101/ }).first().click();
+  await page.getByRole("link", { name: "Syllabus", exact: true }).click();
+  await expect(page.getByText("Introduction to the fictional course.")).toBeVisible();
+  await expectAccessible(page, "course syllabus");
+  await page.getByRole("link", { name: /Back to course$/ }).click();
+  await page.getByRole("link", { name: "Course Contents", exact: true }).click();
+  await page.getByText("Week one", { exact: true }).click();
+  await expectAccessible(page, "course contents");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download Fictional study guide (PDF)" }).click();
+  expect((await download).suggestedFilename()).toBe("Fictional study guide.pdf");
+  await page.getByRole("link", { name: /Back to course$/ }).click();
+  await page.getByRole("link", { name: "Online Classes", exact: true }).click();
+  const meeting = page.getByRole("link", { name: "Open meeting link" });
+  await expect(meeting).toHaveAttribute("rel", "noopener noreferrer");
+  await expectAccessible(page, "online classes");
+});

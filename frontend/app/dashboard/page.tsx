@@ -75,6 +75,8 @@ export default function DashboardPage() {
     ["Help Desk", "/help-desk", true, "notices"],
     ["Office Contacts", "/contacts", true, "profile"],
     ["Library Search", "/library", true, "courses"],
+    ["PLO Attainment", "#", false, "courses"],
+    ["QEC Proforma", "#", false, "notices"],
   ] as const;
 
   return (

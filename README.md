@@ -176,3 +176,12 @@ Use Help Desk to open a ticket and reply to an open thread. Library Search finds
 - `POST /api/v1/me/help-desk/tickets/{ticket_id}/messages`
 - `GET /api/v1/me/library/search`
 - `GET /api/v1/me/contacts`
+
+## Course resources
+
+Open an active enrollment to find its Syllabus, Course Contents, and Online Classes. Files download through the authenticated portal. Meeting links open on the external service.
+
+- `GET /api/v1/me/enrollments/{enrollment_id}/syllabus`
+- `GET /api/v1/me/enrollments/{enrollment_id}/contents`
+- `GET /api/v1/me/enrollments/{enrollment_id}/contents/{item_id}/file`
+- `GET /api/v1/me/enrollments/{enrollment_id}/online-classes`

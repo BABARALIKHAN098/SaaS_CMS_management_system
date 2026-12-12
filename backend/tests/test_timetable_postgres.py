@@ -21,6 +21,7 @@ from app.academics.models import (
 from app.assignments.models import Assignment, Submission
 from app.assignments.repository import AssignmentRepository
 from app.auth.models import User
+from app.course_resources.repository import CourseResourcesRepository
 from app.events.repository import EventRepository, NoticeRepository, NotificationRepository
 from app.fees.models import LedgerEntry
 from app.fees.repository import LedgerRepository
@@ -401,4 +402,39 @@ def test_postgresql_services_query_plans(postgres_session):
             .all()
         )
         print("PostgreSQL student services query plan:\n" + "\n".join(plan))
+        assert any("Execution Time" in line for line in plan)
+
+
+def test_postgresql_course_resource_query_plans(postgres_session):
+    tenant, enrollment = _tenant_enrollment(postgres_session, "resources-plan")
+    tenant_id = tenant.id
+    student_id = enrollment.student_id
+    enrollment_id = enrollment.id
+    course_offering_id = enrollment.course_offering_id
+    repository = CourseResourcesRepository(postgres_session, tenant_id)
+    connection = postgres_session.connection()
+    executed = []
+
+    def capture(conn, cursor, statement, parameters, context, executemany):
+        executed.append((statement, parameters))
+
+    event.listen(connection, "before_cursor_execute", capture)
+    try:
+        assert repository.enrolled_offering(student_id, enrollment_id) == course_offering_id
+        repository.syllabus(course_offering_id)
+        repository.materials(course_offering_id)
+        repository.sessions(course_offering_id)
+    finally:
+        event.remove(connection, "before_cursor_execute", capture)
+
+    assert len(executed) == 4
+    for statement, parameters in executed:
+        plan = (
+            connection.exec_driver_sql(
+                "EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) " + statement, parameters
+            )
+            .scalars()
+            .all()
+        )
+        print("PostgreSQL course resource query plan:\n" + "\n".join(plan))
         assert any("Execution Time" in line for line in plan)

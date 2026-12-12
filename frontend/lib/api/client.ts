@@ -241,20 +241,45 @@ export async function deleteAssignmentSubmission(id: string) {
   if (!response.ok) return parseResponse<void>(response);
 }
 
-export async function downloadAssignmentBrief(id: string) {
-  const response = await authenticatedFetch(
-    `/api/v1/me/assignments/${encodeURIComponent(id)}/brief`
-  );
+async function downloadProtectedFile(path: string, filename: string) {
+  const response = await authenticatedFetch(path);
   if (!response.ok) return parseResponse<void>(response);
   const blob = await response.blob();
   const objectUrl = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = objectUrl;
-  link.download = "assignment-brief.pdf";
+  link.download = filename;
   link.click();
   URL.revokeObjectURL(objectUrl);
 }
 
+export function downloadAssignmentBrief(id: string) {
+  return downloadProtectedFile("/api/v1/me/assignments/" + encodeURIComponent(id) + "/brief", "assignment-brief.pdf");
+}
+
+export function downloadCourseMaterial(enrollmentId: string, itemId: string, filename: string) {
+  const path = "/api/v1/me/enrollments/" + encodeURIComponent(enrollmentId)
+    + "/contents/" + encodeURIComponent(itemId) + "/file";
+  return downloadProtectedFile(path, filename);
+}
+
+export function getCourseSyllabus(enrollmentId: string) {
+  return backendRequest<import("./schema").components["schemas"]["SyllabusResponse"]>(
+    "/api/v1/me/enrollments/" + encodeURIComponent(enrollmentId) + "/syllabus",
+  );
+}
+
+export function getCourseContents(enrollmentId: string) {
+  return backendRequest<import("./schema").components["schemas"]["MaterialList"]>(
+    "/api/v1/me/enrollments/" + encodeURIComponent(enrollmentId) + "/contents",
+  );
+}
+
+export function getOnlineClasses(enrollmentId: string) {
+  return backendRequest<import("./schema").components["schemas"]["SessionList"]>(
+    "/api/v1/me/enrollments/" + encodeURIComponent(enrollmentId) + "/online-classes",
+  );
+}
 export async function login(
   tenantSlug: string,
   username: string,

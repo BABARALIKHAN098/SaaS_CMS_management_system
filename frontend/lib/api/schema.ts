@@ -4,6 +4,74 @@
  */
 
 export interface paths {
+    "/api/v1/me/enrollments/{enrollment_id}/syllabus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Syllabus */
+        get: operations["get_syllabus_api_v1_me_enrollments__enrollment_id__syllabus_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/enrollments/{enrollment_id}/contents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Contents */
+        get: operations["get_contents_api_v1_me_enrollments__enrollment_id__contents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/enrollments/{enrollment_id}/contents/{item_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Material File */
+        get: operations["get_material_file_api_v1_me_enrollments__enrollment_id__contents__item_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/enrollments/{enrollment_id}/online-classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Online Classes */
+        get: operations["get_online_classes_api_v1_me_enrollments__enrollment_id__online_classes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/modules": {
         parameters: {
             query?: never;
@@ -1175,6 +1243,30 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** MaterialItem */
+        MaterialItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Parent Id */
+            parent_id: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "folder" | "link" | "pdf";
+            /** Title */
+            title: string;
+            /** Url */
+            url: string | null;
+        };
+        /** MaterialList */
+        MaterialList: {
+            /** Items */
+            items: components["schemas"]["MaterialItem"][];
+        };
         /** MeProfile */
         MeProfile: {
             /** Full Name */
@@ -1326,6 +1418,23 @@ export interface components {
             /** Gpa */
             gpa: string | null;
         };
+        /** SessionItem */
+        SessionItem: {
+            /** Title */
+            title: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Url */
+            url: string;
+        };
+        /** SessionList */
+        SessionList: {
+            /** Items */
+            items: components["schemas"]["SessionItem"][];
+        };
         /** SubmissionReceipt */
         SubmissionReceipt: {
             /** Status */
@@ -1339,6 +1448,19 @@ export interface components {
              * Format: date-time
              */
             submitted_at: string;
+        };
+        /** SyllabusItem */
+        SyllabusItem: {
+            /** Overview */
+            overview: string;
+            /** Outcomes */
+            outcomes: string;
+            /** Grading */
+            grading: string;
+        };
+        /** SyllabusResponse */
+        SyllabusResponse: {
+            syllabus: components["schemas"]["SyllabusItem"] | null;
         };
         /** TermGpa */
         TermGpa: {
@@ -1522,6 +1644,137 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_syllabus_api_v1_me_enrollments__enrollment_id__syllabus_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                enrollment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyllabusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_contents_api_v1_me_enrollments__enrollment_id__contents_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                enrollment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterialList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_material_file_api_v1_me_enrollments__enrollment_id__contents__item_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                item_id: string;
+                enrollment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_online_classes_api_v1_me_enrollments__enrollment_id__online_classes_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                enrollment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_modules_api_v1_me_modules_get: {
         parameters: {
             query?: never;
