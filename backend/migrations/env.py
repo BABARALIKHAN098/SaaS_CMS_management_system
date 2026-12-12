@@ -13,12 +13,20 @@ for module_name in (
     "app.auth.models",
     "app.academics.models",
     "app.attendance.models",
+    "app.assignments.models",
+    "app.course_resources.models",
+    "app.events.models",
+    "app.fees.models",
+    "app.grades.models",
+    "app.services.models",
+    "app.student_features.models",
+    "app.timetable.models",
 ):
     import_module(module_name)
 
 config = context.config
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 database_url = os.getenv("DATABASE_URL", settings.database_url)
 config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))

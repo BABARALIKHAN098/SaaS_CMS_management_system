@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "disable_existing_loggers": false,
+  "formatters": {
+    "plain": {"format": "%(levelname)s %(name)s %(message)s"}
+  },
+  "handlers": {
+    "console": {"class": "logging.StreamHandler", "formatter": "plain", "stream": "ext://sys.stdout"}
+  },
+  "root": {"level": "WARNING", "handlers": ["console"]},
+  "loggers": {
+    "app.main": {"level": "INFO"},
+    "uvicorn": {"level": "INFO"},
+    "uvicorn.access": {"level": "CRITICAL", "propagate": false}
+  }
+}

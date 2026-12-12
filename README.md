@@ -1,6 +1,6 @@
 # Campus Student Portal
 
-A fictional, multi-tenant university Student Portal with student authentication, tenant-isolated student data endpoints, deterministic demo data, and CI. Students can view the dashboard, current-term courses, attendance, a read-only profile, the timetable, exams, and assignments with PDF submissions.
+A fictional, multi-tenant university Student Portal with student authentication, tenant-isolated student data endpoints, deterministic demo data, and CI. The approved scope includes courses and course resources, attendance, timetable, exams, assignments, grades, fees, events, announcements, notifications, Student Services, and Academic Calendar.
 
 ## Prerequisites
 
@@ -29,12 +29,6 @@ After seeding, the demo users use their registration number as username and `DEM
 - Tenant: `demo-a`
 - Username: `A-FIC-001`
 - Password: value of `DEMO_PASSWORD` (`demo-only-change-me` in `.env.example`)
-
-Sign in:
-
-```powershell
-Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/v1/auth/login -ContentType application/json -Body '{"tenant_slug":"demo-a","username":"A-FIC-001","password":"demo-only-change-me"}'
-```
 
 Use the returned access token with `Authorization: Bearer <token>` to call the student endpoints:
 
@@ -65,7 +59,7 @@ Invoke-RestMethod -Uri http://localhost:8000/api/v1/me/attendance -Headers $head
 Invoke-RestMethod -Uri http://localhost:8000/api/v1/me/dashboard -Headers $headers
 ```
 
-Assignment submissions accept PDF content only (independent of filename and MIME type); encrypted, malformed, JavaScript, launch-action, and embedded-file PDFs are rejected. The default upload size is 10 MB per tenant, configurable within 10–20 MB. The backend clock controls opening and deadline checks; upload and delete close at the exact deadline. Upload and delete events are recorded in the tenant audit log. Submission rows and PDF bytes are hard-deleted together. Submitted-file downloads and grading details are not exposed.
+Assignment submissions accept PDF content only (independent of filename and MIME type); encrypted, malformed, JavaScript, launch-action, and embedded-file PDFs are rejected. The default upload size is 10 MB per tenant, configurable within 10–20 MB. The backend clock controls opening and deadline checks; upload and delete close at the exact deadline. Upload and delete events are recorded in the tenant audit log. Submission rows and PDF bytes are hard-deleted together. Published assessment marks are available separately in Grades. Student submission downloads are deferred.
 
 The generated OpenAPI documentation at <http://localhost:8000/docs> describes the assignment routes, including the multipart upload contract.
 
@@ -93,10 +87,11 @@ If subdomain resolution is unavailable, set `NEXT_PUBLIC_TENANT_SLUG=demo-a` or 
 2. From the dashboard, open **Enrolled Courses**, choose a course, and follow its attendance link.
 3. Use **Back to attendance** to open the full attendance summary, then open a course's class records.
 4. Open **Assignments** to filter by status or course, review the deadline, download an available brief, and submit or delete/re-upload a PDF before the deadline.
-5. Open **My Profile** to review read-only personal and academic details, then use **Home** to return to the dashboard.
-6. Repeat with `B-FIC-001` at the Demo University B URL to verify the separate tenant theme and student data.
+5. Open **Grades and Results**, **Fees and Ledger**, and **Academic Calendar** from the dashboard.
+6. Check the course syllabus and PDF, campus announcements, and Help Desk. Use the notifications button to mark the fictional reminder read.
+7. Repeat with `B-FIC-001` at the Demo University B URL to verify the separate tenant theme and student data.
 
-The courses and attendance collections show tables on wider screens and cards on screens narrower than 640 pixels. Assignment cards are responsive at all viewport sizes. Notifications remain disabled until a later release.
+The courses and attendance collections show tables on wider screens and cards on screens narrower than 640 pixels. Assignment cards are responsive at all viewport sizes. The top bar shows unread in-portal notices.
 
 ## Migrations and demo data
 
@@ -113,7 +108,7 @@ Rebuild the fictional demo dataset at any time with:
 docker compose exec backend python -m app.scripts.seed
 ```
 
-The seed command wipes and recreates both demo tenants. It uses `DEMO_PASSWORD` from the environment, hashes it with Argon2, and uses stable IDs for repeatable records.
+The seed command wipes and recreates records for the reserved demo-a and demo-b tenants. Use it on an isolated demo database. It uses `DEMO_PASSWORD` from the environment, hashes it with Argon2, and uses stable IDs for repeatable records.
 
 ## Tests and checks
 
@@ -133,7 +128,7 @@ Run the end-to-end commands from the host after `docker compose up --build`; the
 
 ### Portal appearance
 
-The portal starts in your operating system's light or dark appearance. After signing in, use **Dark mode** in the top bar to change it. The choice applies to subsequent visits on the same browser and portal address.
+The portal starts in your operating system's light or dark appearance. After signing in, use **Dark mode** in the top bar to change it. Once saved while signed in, the choice follows the account across devices.
 
 Start the frontend with `npm run dev` and open `http://localhost:3000/design` for the local component gallery. Use **Dark preview** to inspect its dark appearance.
 
@@ -193,3 +188,13 @@ Open Academic Calendar from the dashboard quick links. Date filters show entries
 - `GET /api/v1/me/calendar`
 - `GET /api/v1/me/preferences`
 - `PUT /api/v1/me/preferences`
+
+## Architecture and production operations
+
+The Next.js frontend talks to the versioned FastAPI API. Verified session context provides the tenant and student identity for private student operations. The modular backend stores data and PDFs in PostgreSQL 16 with tenant-scoped queries and composite foreign keys.
+
+Service endpoints include `GET /api/v1/health`, `GET /api/v1/health/ready`, and `GET /api/v1/public/tenants/{tenant_slug}/branding`. The complete path and method list is in the generated OpenAPI schema at `/openapi.json`, with interactive docs at `/docs`.
+
+See [production deployment, backups, and recovery](docs/DEPLOYMENT.md) for the deployment configuration and a restore rehearsal. The database backup contains all stored PDFs.
+
+The demo omits staff administration, fee payments, event registration, email and SMS, transcripts, PLO and QEC workflows, and student profile edits.

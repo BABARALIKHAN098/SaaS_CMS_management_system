@@ -50,3 +50,9 @@ Use fictional data in development screenshots. Use original or licensed assets a
 ## Responsive and print checks
 
 Check the portal at 360, 768, 1024, 1440 and 1920 pixels. The desktop sidebar hides at 960 pixels and data tables switch to cards at 640 pixels. Print layouts restore tables, wrap the weekly timetable, and remove navigation and interactive controls.
+
+## Student Portal release
+
+The account theme applies after sign-in. Without a saved account choice, the portal uses the device override or operating system setting. The top-bar notices dialog shows its unread count as text and preserves native keyboard dialog behavior. Quick links go to fixed student pages.
+
+The release browser matrix checks both tenants in light and dark mode across five viewport widths. It includes grades, results, fees, events, announcements, services, course resources, and the calendar. The production smoke test runs against a Next.js build.
