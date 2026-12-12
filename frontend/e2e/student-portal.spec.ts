@@ -389,6 +389,7 @@ test("demo-a checks events, announcements, and the notification inbox", async ({
   await page.getByRole("link", { name: "View campus events" }).click();
   await expectAccessible(page, "events");
   await page.getByRole("link", { name: "Fictional campus orientation" }).click();
+  await expect(page.getByRole("heading", { name: "Fictional campus orientation", exact: true })).toBeVisible();
   await expect(page.getByText("Demo Student Center")).toBeVisible();
   await expectAccessible(page, "event detail");
 

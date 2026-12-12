@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback } from "react";
 import { useParams } from "next/navigation";
@@ -15,17 +15,17 @@ export default function EventDetailPage() {
   const event = useResource(load, undefined, true, auth.status === "signed-in");
   usePageTitle(event.data?.title ?? "Event");
   if (auth.sessionExpired || event.status === "expired") return <PageShell><SessionExpiredState /></PageShell>;
+  if (event.status === "not-found") return <PageShell><BackLink href="/events">Back to events</BackLink><NotFoundState /></PageShell>;
   const item = event.status === "success" ? event.data : null;
   const time = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: auth.profile?.timezone ?? "UTC" });
 
   return (
     <PageShell>
       <BackLink href="/events">Back to events</BackLink>
+      <header className="page-heading"><h1>{item?.title ?? "Event details"}</h1></header>
       {event.status === "loading" && <LoadingState />}
       {event.status === "error" && <ErrorState onRetry={event.retry} />}
-      {event.status === "not-found" && <NotFoundState />}
       {item && <article className="panel">
-        <h1>{item.title}</h1>
         <dl>
           <dt>Starts</dt><dd>{time.format(new Date(item.starts_at))}</dd>
           <dt>Ends</dt><dd>{time.format(new Date(item.ends_at))}</dd>
