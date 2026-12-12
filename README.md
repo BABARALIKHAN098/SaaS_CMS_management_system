@@ -185,3 +185,11 @@ Open an active enrollment to find its Syllabus, Course Contents, and Online Clas
 - `GET /api/v1/me/enrollments/{enrollment_id}/contents`
 - `GET /api/v1/me/enrollments/{enrollment_id}/contents/{item_id}/file`
 - `GET /api/v1/me/enrollments/{enrollment_id}/online-classes`
+
+## Academic calendar and preferences
+
+Open Academic Calendar from the dashboard quick links. Date filters show entries whose dates overlap the selected range. A signed-in student's Dark mode selection follows the account across devices.
+
+- `GET /api/v1/me/calendar`
+- `GET /api/v1/me/preferences`
+- `PUT /api/v1/me/preferences`

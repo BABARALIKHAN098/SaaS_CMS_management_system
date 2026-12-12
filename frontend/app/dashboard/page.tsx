@@ -65,6 +65,7 @@ export default function DashboardPage() {
     ["Enrolled Courses", "/courses", true, "courses"],
     ["My Attendance", "/attendance", true, "attendance"],
     ["My Profile", "/profile", true, "profile"],
+    ["Academic Calendar", "/calendar", true, "timetable"],
     ["Class Timetable", "/timetable", true, "timetable"],
     ["Exam Datesheet", "/exams", true, "exams"],
     ["Assignments", "/assignments", true, "assignments"],
@@ -90,6 +91,12 @@ export default function DashboardPage() {
         </div>
       </header>
 
+      <nav className="panel quick-links" aria-label="Quick links">
+        <Link href="/timetable">My timetable</Link>
+        <Link href="/assignments">My assignments</Link>
+        <Link href="/calendar">Academic dates</Link>
+        <Link href="/results">My results</Link>
+      </nav>
       <section className="tile-grid" aria-label="Campus modules">
         {tiles.filter(([, href]) => href !== "/library" || modules.data?.enabled.includes("library")).map(([label, href, enabled, icon]) => (
           <a key={label} className={`module-tile ${enabled ? "" : "disabled"}`} href={enabled ? href : undefined} aria-disabled={!enabled} tabIndex={enabled ? 0 : -1}>

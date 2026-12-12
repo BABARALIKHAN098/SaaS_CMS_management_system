@@ -409,3 +409,21 @@ export function searchLibrary(query: string, page: number) {
 export function getOfficeContacts() {
   return backendRequest<ServicesSchemas["OfficeList"]>("/api/v1/me/contacts");
 }
+
+export function getAcademicCalendar(filters: { start: string; end: string; page: number }) {
+  const params = new URLSearchParams({ page: String(filters.page) });
+  if (filters.start) params.set("start", filters.start);
+  if (filters.end) params.set("end", filters.end);
+  return backendRequest<import("./schema").components["schemas"]["CalendarPage"]>("/api/v1/me/calendar?" + params);
+}
+
+export function getStudentPreferences() {
+  return backendRequest<import("./schema").components["schemas"]["Preferences"]>("/api/v1/me/preferences");
+}
+
+export function saveStudentTheme(color_mode: "light" | "dark") {
+  return backendRequest<import("./schema").components["schemas"]["Preferences"]>("/api/v1/me/preferences", {
+    method: "PUT",
+    body: JSON.stringify({ color_mode }),
+  });
+}

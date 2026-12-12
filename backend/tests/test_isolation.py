@@ -40,6 +40,8 @@ PROTECTED_ROUTES = (
     "/api/v1/me/help-desk/tickets/{ticket_id}/messages",
     "/api/v1/me/library/search",
     "/api/v1/me/contacts",
+    "/api/v1/me/calendar",
+    "/api/v1/me/preferences",
     "/api/v1/me/enrollments/{id}/syllabus",
     "/api/v1/me/enrollments/{id}/contents",
     "/api/v1/me/enrollments/{id}/contents/{item_id}/file",

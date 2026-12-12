@@ -20,6 +20,7 @@ from app.events.models import Announcement, CampusEvent, Notification
 from app.fees.models import LedgerEntry
 from app.grades.models import Assessment, AssessmentResult, CourseResult, GradeScale
 from app.services.models import HelpMessage, HelpTicket, LibraryItem, OfficeContact, TenantModule
+from app.student_features.models import AcademicCalendarEvent
 from app.tenants.models import Tenant
 from app.timetable.models import ClassSession, Exam, MakeupClass
 
@@ -45,6 +46,7 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
     validate_pdf(sample_pdf_bytes)
     with Session(engine) as session, session.begin():
         for model in (
+            AcademicCalendarEvent,
             CourseMaterial,
             CourseSyllabus,
             OnlineSession,
@@ -128,6 +130,46 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
             session.add_all((current_term, previous_term))
             session.flush()
 
+            for key, title, category, starts_on, ends_on in (
+                (
+                    "term",
+                    "Fictional term dates",
+                    "term",
+                    current_term.start_date,
+                    current_term.end_date,
+                ),
+                (
+                    "holiday",
+                    "Fictional campus holiday",
+                    "holiday",
+                    today + timedelta(days=7),
+                    today + timedelta(days=7),
+                ),
+                (
+                    "registration",
+                    "Fictional registration window",
+                    "registration",
+                    today + timedelta(days=10),
+                    today + timedelta(days=17),
+                ),
+                (
+                    "deadline",
+                    "Fictional academic deadline",
+                    "deadline",
+                    today + timedelta(days=20),
+                    today + timedelta(days=20),
+                ),
+            ):
+                session.add(
+                    AcademicCalendarEvent(
+                        id=stable_id(slug, "calendar", key),
+                        tenant_id=tenant_id,
+                        title=title,
+                        category=category,
+                        starts_on=starts_on,
+                        ends_on=ends_on,
+                    )
+                )
             courses = []
             for index, code in enumerate(COURSE_CODES):
                 course = Course(

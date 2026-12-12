@@ -184,3 +184,4 @@ class Student(UUIDPrimaryKey, Timestamped, Base):
         String(20), nullable=False, default="active", server_default="active"
     )
     avatar_url: Mapped[str | None] = mapped_column(String(2048))
+    color_mode: Mapped[str | None] = mapped_column(String(5))

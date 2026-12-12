@@ -112,3 +112,9 @@
 - Access follows active enrollment in the specific tenant offering. A syllabus and session list belong to the offering, while materials also support folders.
 - Course PDFs use the same private attachment response as assignment briefs. Resource metadata queries omit PDF bytes, and demo PDFs pass the assignment validator before seeding.
 - Only HTTPS resource and meeting URLs are emitted. External links suppress the referrer.
+
+## Spec 09G calendar, quick links, and theme
+
+- Academic calendar entries use date-only values. Filtering includes any entry whose date span intersects the selected range.
+- Quick links go to fixed student portal pages.
+- The first version saves light or dark mode under the authenticated student record. A null account preference preserves the existing device and operating system behavior.
