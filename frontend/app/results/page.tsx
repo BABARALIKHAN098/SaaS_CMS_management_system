@@ -1,7 +1,8 @@
 "use client";
 
+import { GpaChart } from "../../components/academic-charts";
 import { PageShell } from "../../components/page-shell";
-import { BackLink, EmptyState, ErrorState, LoadingState, SessionExpiredState, usePageTitle } from "../../components/page-states";
+import { BackLink, ErrorState, LoadingState, SessionExpiredState, usePageTitle } from "../../components/page-states";
 import { useAuth } from "../../components/providers";
 import { useResource } from "../../components/use-resource";
 import { getResults } from "../../lib/api/client";
@@ -40,22 +41,7 @@ export default function ResultsPage() {
               <meter aria-label="Your CGPA relative to the highest CGPA" max={Number(comparison.highest_cgpa) || 1} value={Number(comparison.student_cgpa)} />
             </section>
           )}
-          <section aria-labelledby="term-gpa">
-            <h2 id="term-gpa">GPA by term</h2>
-            {data.terms.length ? (
-              <div className="panel-grid">
-                {data.terms.map((term) => <article key={term.term_id} className="panel"><h3>{term.name}</h3><Gpa value={term.gpa} /></article>)}
-              </div>
-            ) : <EmptyState>No completed terms are available.</EmptyState>}
-          </section>
-          {data.semesters.length > 0 && (
-            <section aria-labelledby="semester-gpa">
-              <h2 id="semester-gpa">GPA by semester</h2>
-              <ul>
-                {data.semesters.map((semester) => <li key={semester.semester_number}>Semester {semester.semester_number} · {semester.gpa ?? "— No published results"}</li>)}
-              </ul>
-            </section>
-          )}
+          <GpaChart terms={data.terms} semesters={data.semesters} />
         </>
       )}
     </PageShell>

@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { EmptyState, ErrorState, LoadingState, SessionExpiredState, usePageTitle } from "../../components/page-states";
+import { AttendanceChart } from "../../components/academic-charts";
 import { AttendanceCollection } from "../../components/student-content";
 import { PageShell } from "../../components/page-shell";
 import { useAuth } from "../../components/providers";
@@ -28,17 +29,20 @@ export default function AttendancePage() {
       {resource.status === "error" && <ErrorState onRetry={resource.retry} />}
       {resource.status === "empty" && <><p className="attendance-rule">Late counts as present; leave is not counted. University minimum: {resource.data?.minimum_percent ?? "not provided"}.</p><EmptyState>No attendance courses are available for the current term.</EmptyState></>}
       {resource.status === "success" && resource.data && (
-        <AttendanceCollection
-          items={resource.data.items}
-          threshold={resource.data.minimum_percent}
-          page={page}
-          pageSize={pageSize}
-          total={resource.data.total}
-          onPageChange={(nextPage) => {
-            resource.beginLoading();
-            setPage(nextPage);
-          }}
-        />
+        <>
+          <AttendanceChart key={page} data={resource.data} />
+          <AttendanceCollection
+            items={resource.data.items}
+            threshold={resource.data.minimum_percent}
+            page={page}
+            pageSize={pageSize}
+            total={resource.data.total}
+            onPageChange={(nextPage) => {
+              resource.beginLoading();
+              setPage(nextPage);
+            }}
+          />
+        </>
       )}
     </PageShell>
   );
