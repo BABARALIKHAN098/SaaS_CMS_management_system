@@ -5,7 +5,7 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 
 from argon2 import PasswordHasher
 from pypdf import PdfWriter
-from sqlalchemy import create_engine, delete
+from sqlalchemy import create_engine, delete, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
@@ -45,6 +45,8 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
     sample_pdf_bytes = sample_pdf.getvalue()
     validate_pdf(sample_pdf_bytes)
     with Session(engine) as session, session.begin():
+        demo_slugs = tuple(slug for slug, *_ in TENANTS)
+        demo_ids = select(Tenant.id).where(Tenant.slug.in_(demo_slugs))
         for model in (
             AcademicCalendarEvent,
             CourseMaterial,
@@ -83,7 +85,8 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
             User,
             Tenant,
         ):
-            session.execute(delete(model))
+            tenant_column = Tenant.id if model is Tenant else model.tenant_id
+            session.execute(delete(model).where(tenant_column.in_(demo_ids)))
 
         for slug, tenant_name, color, short_code in TENANTS:
             tenant_id = stable_id(slug, "tenant", slug)

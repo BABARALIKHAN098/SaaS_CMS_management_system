@@ -68,10 +68,21 @@ def row_counts(session, tenant_id):
 
 
 def test_seed_rebuilds_expected_rows_for_both_tenants(db_session):
+    separate_tenant = db_session.scalar(select(Tenant).where(Tenant.slug == "test-a"))
+    separate_event = AcademicCalendarEvent(
+        tenant_id=separate_tenant.id,
+        title="Preserved campus date",
+        category="holiday",
+        starts_on=date(2026, 1, 1),
+        ends_on=date(2026, 1, 1),
+    )
+    db_session.add(separate_event)
     engine = db_session.get_bind()
     db_session.commit()
     seed_demo_data(engine, "throwaway-test-password")
-    tenants = db_session.scalars(select(Tenant).order_by(Tenant.slug)).all()
+    tenants = db_session.scalars(
+        select(Tenant).where(Tenant.slug.in_(("demo-a", "demo-b"))).order_by(Tenant.slug)
+    ).all()
     assert [tenant.slug for tenant in tenants] == ["demo-a", "demo-b"]
     counts = {tenant.slug: row_counts(db_session, tenant.id) for tenant in tenants}
 
@@ -163,8 +174,12 @@ def test_seed_rebuilds_expected_rows_for_both_tenants(db_session):
     db_session.commit()
     seed_demo_data(engine, "throwaway-test-password")
     db_session.expire_all()
+    assert set(db_session.scalars(select(Tenant.slug))) == {"demo-a", "demo-b", "test-a", "test-b"}
     rebuilt = {
         tenant.slug: row_counts(db_session, tenant.id)
-        for tenant in db_session.scalars(select(Tenant).order_by(Tenant.slug)).all()
+        for tenant in db_session.scalars(
+            select(Tenant).where(Tenant.slug.in_(("demo-a", "demo-b")))
+        ).all()
     }
     assert rebuilt == counts
+    assert db_session.get(AcademicCalendarEvent, separate_event.id).title == "Preserved campus date"

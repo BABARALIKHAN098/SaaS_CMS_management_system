@@ -17,6 +17,7 @@ export async function POST(request: NextRequest) {
     access_token: payload.access_token,
     profile: payload.profile,
   });
+  next.headers.set("Cache-Control", "no-store");
   next.cookies.set("refresh_token", payload.refresh_token, {
     httpOnly: true,
     secure,

@@ -118,3 +118,10 @@
 - Academic calendar entries use date-only values. Filtering includes any entry whose date span intersects the selected range.
 - Quick links go to fixed student portal pages.
 - The first version saves light or dark mode under the authenticated student record. A null account preference preserves the existing device and operating system behavior.
+
+## Spec 09H release hardening
+
+- Production frontend scripts use a fresh nonce per rendered response. The API origin is configured at build time. Keep rendered HTML out of shared caches.
+- Application request logs use route templates and omit user IDs, raw paths, query strings, tokens, and request bodies. The production Uvicorn command disables raw access logs.
+- PostgreSQL backups include stored PDFs. CI restores both fictional tenants into a separate database and compares row counts and PDF checksums.
+- The demo seed operation is scoped to reserved demo tenant slugs. Faculty-side automatic absence when a teacher does not take attendance remains a future Faculty Portal requirement.

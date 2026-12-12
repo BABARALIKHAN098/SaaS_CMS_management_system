@@ -160,3 +160,14 @@ Copy this block for each new spec.
 - Local verification: eight targeted backend tests and 36 frontend tests passed. Both browser journeys passed, with zero axe violations on the calendar, dark login, and dark dashboard.
 - Isolation proof: the calendar tenant mutation included another tenant's event, and the preference ownership mutation changed another student's setting. Both assertions failed as expected. The final browser run started from restored code.
 - Calendar and preference reads each perform one query beyond authentication. Local SQLite averages were 71.1 ms for calendar and 14.5 ms for preference reads. PostgreSQL EXPLAIN is configured in CI.
+
+### Spec 09H: Student Portal Hardening and Release
+
+- Part G merged through PR #12 at `218f4c9` after all CI checks passed.
+- Branch: `spec-09h-hardening`.
+- Discovery Note: [Student Portal Release](discovery/release.md).
+- Local production browser test passed the nonce, session cookie, refresh, and axe checks.
+- On the local SQLite demo API, four clients made 30 requests per route. p95 was 119.8 ms for dashboard, 83.2 ms for attendance, 130.9 ms for assignments, and 64.3 ms for grades.
+- PostgreSQL backup restore, production browser smoke, dependency scans, full regression, and isolation mutation proofs are included in release CI.
+- The local npm audit reported zero known vulnerabilities. The deployment notes record the process-local login limiter and provider-neutral release requirements.
+- Production startup rejects placeholder or short signing secrets. Logs redact request identifiers other than the generated correlation ID. The demo seed now preserves other tenants and their records.

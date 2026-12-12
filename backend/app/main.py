@@ -30,8 +30,8 @@ app.add_middleware(
         origin.strip() for origin in settings.allowed_origins.split(",") if origin.strip()
     ],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 app.include_router(student_features_router, prefix="/api/v1")
 app.include_router(course_resources_router, prefix="/api/v1")
@@ -54,32 +54,26 @@ async def request_security(request: Request, call_next):
     request.state.request_id = request_id
     if len(request.url.query) > 2048:
         response = error_response(request, "invalid_request", "Invalid request", 422)
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["X-Frame-Options"] = "DENY"
-        response.headers["Referrer-Policy"] = "no-referrer"
-        response.headers["X-Request-ID"] = request_id
-        if settings.app_environment == "production":
-            response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
-        return response
-    response = await call_next(request)
+    else:
+        try:
+            response = await call_next(request)
+        except Exception as exc:
+            response = await unhandled_exception_handler(request, exc)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["X-Request-ID"] = request_id
     if settings.app_environment == "production":
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
-    tenant_id = getattr(request.state, "tenant_id", None)
-    user_id = getattr(request.state, "user_id", None)
-    print(
-        "request",
-        {
-            "request_id": request_id,
-            "method": request.method,
-            "path": request.url.path,
-            "tenant_id": tenant_id,
-            "user_id": user_id,
-            "status": response.status_code,
-        },
+    route = getattr(request.scope.get("route"), "path", None)
+    if request.url.path.startswith(("/api/v1/me", "/api/v1/auth/")):
+        response.headers.setdefault("Cache-Control", "no-store")
+    logger.info(
+        "request request_id=%s method=%s route=%s status=%d",
+        request_id,
+        request.method,
+        route or "unmatched",
+        response.status_code,
     )
     return response
 

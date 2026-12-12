@@ -68,6 +68,9 @@ jobs:
           alembic downgrade base
           alembic upgrade head
 
+      - name: Verify tenant and student mutation proofs
+        run: python -m app.scripts.isolation_proofs
+
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -81,7 +84,7 @@ jobs:
       - name: Install frontend
         run: npm install
       - name: Scan frontend dependencies
-        run: npm audit --audit-level=critical
+        run: npm audit --audit-level=high
       - name: Lint frontend
         run: npm run lint
       - name: Type-check frontend
@@ -105,9 +108,10 @@ jobs:
           --health-interval 5s
           --health-retries 10
     env:
+      APP_ENVIRONMENT: production
       DATABASE_URL: postgresql+psycopg://portal:portal@localhost:5432/portal
       SECRET_KEY: ci-throwaway-secret-that-is-at-least-32-bytes
-      ALLOWED_ORIGINS: http://localhost:3000,http://demo-a.localhost:3000,http://demo-b.localhost:3000
+      ALLOWED_ORIGINS: http://localhost:3000,http://demo-a.localhost:3000,http://demo-b.localhost:3000,http://localhost:3100
       DEMO_PASSWORD: demo-only-change-me
       # The visual matrix reloads each demo tenant repeatedly from the runner IP.
       RATE_LIMIT_ATTEMPTS: 100
@@ -128,11 +132,34 @@ jobs:
         run: |
           alembic upgrade head
           python -m app.scripts.seed
+      - name: Restore the seeded PostgreSQL backup
+        run: |
+          set -euo pipefail
+          database_container="${{ job.services.postgres.id }}"
+          docker exec "$database_container" pg_dump -U portal -Fc --no-owner --no-acl portal > "$RUNNER_TEMP/student-demo.dump"
+          docker exec "$database_container" createdb -U portal portal_restore
+          docker exec -i "$database_container" pg_restore -U portal --exit-on-error --no-owner --no-acl -d portal_restore < "$RUNNER_TEMP/student-demo.dump"
+          sql="SELECT json_build_array(
+            (SELECT count(*) FROM tenants),
+            (SELECT count(*) FROM students),
+            (SELECT count(*) FROM enrollments),
+            (SELECT count(*) FROM course_results),
+            (SELECT string_agg(md5(brief_content), ',' ORDER BY id) FROM assignments WHERE brief_content IS NOT NULL),
+            (SELECT string_agg(md5(file_content), ',' ORDER BY id) FROM submissions),
+            (SELECT string_agg(md5(file_content), ',' ORDER BY id) FROM course_materials WHERE kind='pdf')
+          )"
+          source_state="$(docker exec "$database_container" psql -U portal -d portal -At -c "$sql")"
+          restored_state="$(docker exec "$database_container" psql -U portal -d portal_restore -At -c "$sql")"
+          test "$source_state" = "$restored_state"
+          echo "Restored tenant, student, enrollment and result counts and all seeded PDF checksums match."
       - name: Start backend
         working-directory: backend
         run: |
-          uvicorn app.main:app --host 127.0.0.1 --port 8000 &
-          for attempt in {1..30}; do curl -fsS http://127.0.0.1:8000/api/v1/health && exit 0; sleep 1; done; exit 1
+          uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log --log-config production-logging.json &
+          for attempt in {1..30}; do curl -fsS http://127.0.0.1:8000/api/v1/health/ready && exit 0; sleep 1; done; exit 1
+      - name: Load-test the seeded portal API
+        working-directory: backend
+        run: python -m app.scripts.portal_load
       - name: Install frontend
         working-directory: frontend
         run: npm install
@@ -149,6 +176,14 @@ jobs:
         env:
           SPEC08_VISUALS: "1"
         run: npm run test:e2e -- --workers=1
+      - name: Build the production frontend
+        working-directory: frontend
+        run: npm run build
+      - name: Verify production headers, cookies, and accessibility
+        working-directory: frontend
+        env:
+          PORTAL_PRODUCTION_SMOKE: "1"
+        run: npm run test:e2e -- --workers=1 --output=test-results/production e2e/production-smoke.spec.ts
       - name: Upload browser artifacts
         if: always()
         uses: actions/upload-artifact@v4

@@ -48,6 +48,15 @@ for (const tenant of tenants) {
         ["/profile", ".panel dl", ""],
         ["/timetable", ".class-list, .empty-state", ""],
         ["/exams", ".responsive-table tbody tr, .empty-state", ""],
+        ["/grades", "main a[href^='/grades/']", "/grades/"],
+        ["/results", "main section article", ""],
+        ["/fees", "main .responsive-table tbody tr", ""],
+        ["/events", "main a[href^='/events/']", "/events/"],
+        ["/announcements", "main article h2", ""],
+        ["/help-desk", "main a[href^='/help-desk/']", "/help-desk/"],
+        ["/library", "main article h2", ""],
+        ["/contacts", "main article h2", ""],
+        ["/calendar", "main article h2", ""],
       ] as const;
 
       for (const [route, ready, detailPrefix] of routes) {
@@ -66,6 +75,18 @@ for (const tenant of tenants) {
           await expect(page.locator("main .panel, main .responsive-table, main .empty-state").first()).toBeVisible();
           await expect(page.locator(".skeleton")).toHaveCount(0);
           await capture(detail);
+          if (detail.startsWith("/courses/")) {
+            for (const [section, ready] of [
+              ["syllabus", "main article h2"],
+              ["contents", "main details summary"],
+              ["online-classes", "main article h2"],
+            ]) {
+              const resource = detail + "/" + section;
+              await page.goto(base + resource);
+              await expect(page.locator(ready).first()).toBeVisible();
+              await capture(resource);
+            }
+          }
         }
       }
     });
