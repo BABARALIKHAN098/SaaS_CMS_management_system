@@ -13,7 +13,10 @@ async function signInAsDemoA(page: import("@playwright/test").Page) {
 }
 
 async function expectAccessible(page: import("@playwright/test").Page, name: string) {
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(page).toHaveTitle(/\S/);
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveCount(1);
+  await expect(heading).toBeVisible();
   const result = await new AxeBuilder({ page }).analyze();
   console.log(`Axe ${name}: ${result.violations.length} violations`);
   expect(result.violations).toEqual([]);
@@ -387,6 +390,7 @@ test("demo-a checks events, announcements, and the notification inbox", async ({
   await expect(page.getByRole("button", { name: "Notices (0 unread)", exact: true })).toBeVisible();
 
   await page.getByRole("link", { name: "View campus events" }).click();
+  await expect(page.getByRole("heading", { name: "Events", exact: true })).toBeVisible();
   await expectAccessible(page, "events");
   await page.getByRole("link", { name: "Fictional campus orientation" }).click();
   await expect(page.getByRole("heading", { name: "Fictional campus orientation", exact: true })).toBeVisible();
