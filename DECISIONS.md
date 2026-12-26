@@ -129,3 +129,7 @@
 ## Sign-in campus backdrop
 
 - Generated the fictional campus photograph with the built-in ImageGen tool and encoded it as `frontend/public/campus-sign-in.webp`. The default backdrop is shared across tenants. A tenant's configured sign-in image takes precedence.
+
+## Spec 10 faculty foundation
+
+The assignment table controls authorization. Keep instructor_name synchronized with the primary instructor during seeding for student compatibility until it can be derived. Use the assumptions in docs/discovery/faculty-foundation.md. Faculty phone is optional. Downgrade requires removing faculty accounts first to restore the student-only check.

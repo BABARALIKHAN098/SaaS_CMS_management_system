@@ -1,0 +1,73 @@
+import pytest
+from sqlalchemy.exc import IntegrityError
+from test_student_endpoints import build_student_portal
+
+from app.auth.models import User
+from app.core.security import hash_password
+from app.faculty.models import FacultyProfile, Instructor
+
+
+def faculty_fixture(db):
+    data = build_student_portal(db)
+    password = hash_password("throwaway-password")
+    for key, tenant, number in [("one", "a", 1), ("two", "a", 2), ("three", "b", 1)]:
+        tid = data["tenant_" + tenant].id
+        user = User(tenant_id=tid, username=key, password_hash=password, role="faculty")
+        db.add(user)
+        db.flush()
+        profile = FacultyProfile(
+            tenant_id=tid,
+            user_id=user.id,
+            employee_number=str(number),
+            full_name=key,
+            email=key + "@example.test",
+            department_name="Computing",
+            designation="Lecturer",
+            status="active",
+        )
+        db.add(profile)
+        db.flush()
+        db.add(
+            Instructor(
+                tenant_id=tid,
+                faculty_id=profile.id,
+                course_offering_id=data["offerings"][tenant.upper(), number].id,
+                role="primary",
+            )
+        )
+        data[key] = profile
+    db.commit()
+    return data
+
+
+def test_constraints(db_session):
+    db = db_session
+    d = faculty_fixture(db)
+    one = d["one"]
+    two = d["two"]
+    for obj, field, value in [
+        (one, "status", "unknown"),
+        (one, "employee_number", two.employee_number),
+        (one, "user_id", two.user_id),
+        (one, "tenant_id", d["three"].tenant_id),
+        (db.get(User, one.user_id), "role", "unknown"),
+    ]:
+        with pytest.raises(IntegrityError), db.begin_nested():
+            setattr(obj, field, value)
+            db.flush()
+    for key, course, role in [
+        ("one", ("A", 1), "primary"),
+        ("one", ("B", 1), "assistant"),
+        ("three", ("A", 2), "primary"),
+        ("one", ("A", 2), "invalid"),
+    ]:
+        with pytest.raises(IntegrityError), db.begin_nested():
+            db.add(
+                Instructor(
+                    tenant_id=one.tenant_id,
+                    faculty_id=d[key].id,
+                    course_offering_id=d["offerings"][course].id,
+                    role=role,
+                )
+            )
+            db.flush()

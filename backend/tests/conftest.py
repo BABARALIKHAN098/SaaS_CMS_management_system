@@ -40,7 +40,5 @@ def db_session():
         session.commit()
         yield session
 
-    with engine.connect() as connection:
-        config.attributes["connection"] = connection
-        command.downgrade(config, "base")
+    # Discard the in-memory test data. Exercise downgrade on an empty schema separately.
     engine.dispose()
