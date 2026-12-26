@@ -20,6 +20,7 @@ class CurrentContext:
     tenant_id: UUID
     role: str
     student_id: UUID | None
+    faculty_id: UUID | None = None
 
 
 def hash_password(password: str) -> str:

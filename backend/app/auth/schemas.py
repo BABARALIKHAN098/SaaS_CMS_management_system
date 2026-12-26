@@ -17,7 +17,8 @@ class LogoutRequest(BaseModel):
 
 class Profile(BaseModel):
     full_name: str
-    registration_number: str
+    role: str
+    registration_number: str | None
     tenant_name: str
 
 
@@ -25,6 +26,8 @@ class TokenPair(BaseModel):
     access_token: str
     refresh_token: str
     profile: Profile | None = None
+    role: str = "student"
+    tenant_slug: str | None = None
 
 
 class MeProfile(BaseModel):

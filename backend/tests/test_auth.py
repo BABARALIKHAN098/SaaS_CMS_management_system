@@ -147,6 +147,7 @@ def test_login_success_updates_profile_and_audit(db_session):
     assert body["access_token"]
     assert body["refresh_token"]
     assert body["profile"] == {
+        "role": "student",
         "full_name": "Fictional Student A01",
         "registration_number": "A-FIC-001",
         "tenant_name": "Fictional University A",

@@ -71,3 +71,25 @@ def test_constraints(db_session):
                 )
             )
             db.flush()
+
+
+def test_faculty_login(db_session):
+    from test_auth import login
+    from test_student_endpoints import headers
+
+    d = faculty_fixture(db_session)
+    client = d["client"]
+    body = login(client, username="one").json()
+    assert body["profile"]["role"] == "faculty"
+    auth = headers(body["access_token"])
+    assert client.get("/api/v1/me", headers=auth).status_code == 403
+    d["one"].status = "left"
+    db_session.commit()
+    assert login(client, username="one").status_code == 401
+    assert client.get("/api/v1/me", headers=auth).status_code == 401
+    assert (
+        client.post(
+            "/api/v1/auth/refresh", json={"refresh_token": body["refresh_token"]}
+        ).status_code
+        == 401
+    )
