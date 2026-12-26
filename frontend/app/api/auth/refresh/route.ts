@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
     return next;
   }
 
-  const next = NextResponse.json({ access_token: payload.access_token });
+  const next = NextResponse.json({ access_token: payload.access_token, role: payload.role, tenant_slug: payload.tenant_slug });
   next.headers.set("Cache-Control", "no-store");
   next.cookies.set("refresh_token", payload.refresh_token, {
     httpOnly: true,

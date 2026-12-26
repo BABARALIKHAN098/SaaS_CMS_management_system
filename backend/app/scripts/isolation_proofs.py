@@ -5,6 +5,18 @@ from pathlib import Path
 BACKEND = Path(__file__).resolve().parents[2]
 CASES = (
     (
+        "app/faculty/repository.py",
+        b"Instructor.tenant_id == self.tenant_id,",
+        b"",
+        "test_isolation.py::test_faculty_access",
+    ),
+    (
+        "app/faculty/repository.py",
+        b"Instructor.faculty_id == faculty_id,",
+        b"",
+        "test_isolation.py::test_faculty_access",
+    ),
+    (
         "app/core/repository.py",
         b"self.model.tenant_id == self.tenant_id, self.model.id == row_id",
         b"self.model.id == row_id",

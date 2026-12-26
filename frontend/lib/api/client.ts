@@ -16,6 +16,9 @@ import type {
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 let accessToken: string | null = null;
+let refreshedIdentity: { role?: string; tenant_slug?: string } = {};
+export function getRefreshedIdentity() { return refreshedIdentity; }
+
 let refreshInFlight: Promise<string> | null = null;
 
 export function setAccessToken(token: string | null) {
@@ -294,7 +297,7 @@ export async function login(
     const error = await response.json() as ApiError;
     throw new ApiClientError(error);
   }
-  const data = await response.json() as { access_token: string; profile: { full_name: string; registration_number: string; tenant_name: string } };
+  const data = await response.json() as { access_token: string; profile: { role: string; full_name: string; registration_number: string | null; tenant_name: string } };
   setAccessToken(data.access_token);
   return data.profile;
 }
@@ -304,7 +307,8 @@ export async function silentRefresh() {
     refreshInFlight = (async () => {
       const response = await fetch("/api/auth/refresh", { method: "POST" });
       if (!response.ok) throw new Error("refresh_failed");
-      const data = await response.json() as { access_token: string };
+      const data = await response.json() as { access_token: string; role?: string; tenant_slug?: string };
+      refreshedIdentity = { role: data.role, tenant_slug: data.tenant_slug };
       setAccessToken(data.access_token);
       return data.access_token;
     })();
@@ -427,3 +431,12 @@ export function saveStudentTheme(color_mode: "light" | "dark") {
     body: JSON.stringify({ color_mode }),
   });
 }
+
+type FacultyTypes = import("./schema").components["schemas"];
+export const facultyProfile = () => backendRequest<FacultyTypes["FacultyProfileResponse"]>("/api/v1/faculty/me");
+export const facultyDashboard = () => backendRequest<FacultyTypes["FacultyDashboard"]>("/api/v1/faculty/dashboard");
+export const facultyCourses = () => backendRequest<FacultyTypes["Offering"][]>("/api/v1/faculty/courses");
+export const facultyCourse = (id: string) => backendRequest<FacultyTypes["Detail"]>("/api/v1/faculty/courses/" + encodeURIComponent(id));
+export const facultyStudents = (id: string, page: number) => backendRequest<FacultyTypes["Roster"]>(
+  "/api/v1/faculty/courses/" + encodeURIComponent(id) + "/students?page=" + page
+);

@@ -83,6 +83,19 @@ def test_faculty_login(db_session):
     assert body["profile"]["role"] == "faculty"
     auth = headers(body["access_token"])
     assert client.get("/api/v1/me", headers=auth).status_code == 403
+    from app.core.config import settings
+    from app.core.security import create_access_token
+
+    mismatch = create_access_token(
+        user_id=d["one"].user_id,
+        tenant_id=d["one"].tenant_id,
+        role="student",
+        secret=settings.secret_key,
+    )
+    assert client.get("/api/v1/me", headers=headers(mismatch)).status_code == 401
+    d["one"].status = "on_leave"
+    db_session.commit()
+    assert login(client, username="one").status_code == 200
     d["one"].status = "left"
     db_session.commit()
     assert login(client, username="one").status_code == 401
@@ -134,3 +147,16 @@ def test_faculty_routes(db_session):
     )
     db_session.commit()
     assert get(f"courses/{empty.id}/students").json()["items"] == []
+
+    from app.academics.models import Term
+
+    term = db_session.get(Term, empty.term_id)
+    term.is_current = False
+    db_session.commit()
+    assert get("dashboard").json() == dict(
+        term_name=None, offering_count=0, enrolled_count=0, classes=[]
+    )
+    assert get("courses").json() == []
+    assert len(get(f"courses?term_id={term.id}").json()) == 2
+    foreign_term = d["offerings"]["B", 1].term_id
+    assert get(f"courses?term_id={foreign_term}").json() == []

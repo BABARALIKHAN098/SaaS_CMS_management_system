@@ -9,7 +9,7 @@ from app.core.dependencies import require_role
 from app.core.schemas import ErrorResponse
 from app.core.security import CurrentContext
 from app.faculty.repository import FacultyRepository
-from app.faculty.schemas import Dashboard, Detail, Offering, Profile, Roster
+from app.faculty.schemas import Detail, FacultyDashboard, FacultyProfileResponse, Offering, Roster
 from app.timetable.router import tenant_today
 
 router = APIRouter(
@@ -27,16 +27,16 @@ def repository(context: Context, db: Session = Depends(get_db)):
 Repo = Annotated[FacultyRepository, Depends(repository)]
 
 
-@router.get("/me", response_model=Profile)
+@router.get("/me", response_model=FacultyProfileResponse)
 def faculty_profile(context: Context, repo: Repo):
     return repo.get_by_id(context.faculty_id)
 
 
-@router.get("/dashboard", response_model=Dashboard)
+@router.get("/dashboard", response_model=FacultyDashboard)
 def faculty_dashboard(context: Context, repo: Repo):
     term = repo.current_term()
     if not term:
-        return Dashboard()
+        return FacultyDashboard()
     rows = repo.courses(context.faculty_id, term.id)
     by_id = {r.offering_id: r for r in rows}
     classes = []
@@ -44,7 +44,7 @@ def faculty_dashboard(context: Context, repo: Repo):
         row = by_id[slot.offering_id]
         classes.append(dict(slot, code=row.code, section=row.section, title=row.title))
     offerings, seats = repo.totals(context.faculty_id, term.id)
-    return Dashboard(
+    return FacultyDashboard(
         term_name=term.name, offering_count=offerings, enrolled_count=seats, classes=classes
     )
 

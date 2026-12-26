@@ -4,7 +4,7 @@ from uuid import UUID
 from pydantic import BaseModel
 
 
-class Profile(BaseModel):
+class FacultyProfileResponse(BaseModel):
     full_name: str
     employee_number: str
     email: str
@@ -44,7 +44,7 @@ class Detail(Offering):
     timetable: list[Weekly]
 
 
-class Dashboard(BaseModel):
+class FacultyDashboard(BaseModel):
     term_name: str | None = None
     offering_count: int = 0
     enrolled_count: int = 0

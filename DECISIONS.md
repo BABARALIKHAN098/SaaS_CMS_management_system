@@ -133,3 +133,9 @@
 ## Spec 10 faculty foundation
 
 The assignment table controls authorization. Keep instructor_name synchronized with the primary instructor during seeding for student compatibility until it can be derived. Use the assumptions in docs/discovery/faculty-foundation.md. Faculty phone is optional. Downgrade requires removing faculty accounts first to restore the student-only check.
+
+- Each tenant has eight current offerings. Three instructors have three assignments each, including a shared section. One additional assignment covers the past term. Unassigned and unowned term filters return empty lists.
+- The verified user and tenant determine the current faculty profile on every request. Login and refresh return role metadata so the browser can restore the right portal. Faculty reuse public tenant branding and device-local appearance preferences. Student notices, modules and account preference requests remain student-only.
+- Faculty course detail uses Overview and Students controls. The roster defaults to 20 rows, accepts up to 100 and caps page numbers at one million. Historical term filtering is available through the API.
+- SQLite test databases are discarded after use. A separate test runs upgrade, downgrade and upgrade on an empty schema before inserting constraint fixtures. The PostgreSQL run uses a temporary schema in a rolled-back transaction.
+- The development content security policy accepts the configured API origin to support isolated local testing. Production policy is unchanged.

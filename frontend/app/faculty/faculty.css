@@ -1,0 +1,9 @@
+.faculty, .faculty-list { display: grid; gap: var(--space-4); min-width: 0; }
+.faculty-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-4); }
+.faculty-grid strong { display: block; font-size: 2rem; color: var(--brand-text); }
+.faculty-list article { border-inline-start: 4px solid var(--brand); padding-inline-start: 1rem; }
+.faculty .panel { overflow-wrap: anywhere; }
+.faculty-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.faculty-actions button[aria-pressed=true] { background: var(--brand); color: var(--on-brand); }
+.faculty .responsive-table { background: var(--surface); }
+.faculty .responsive-table-wrap { min-width: 0; overflow-x: auto; }

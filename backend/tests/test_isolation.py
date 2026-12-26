@@ -53,14 +53,19 @@ STUDENT_ROUTES = (
 )
 
 
-PROTECTED_ROUTES = dict.fromkeys(STUDENT_ROUTES,"student")
-PROTECTED_ROUTES.update(dict.fromkeys((
-    "/api/v1/faculty/me",
-    "/api/v1/faculty/dashboard",
-    "/api/v1/faculty/courses",
-    "/api/v1/faculty/courses/{offering_id}",
-    "/api/v1/faculty/courses/{offering_id}/students",
-),"faculty"))
+PROTECTED_ROUTES = dict.fromkeys(STUDENT_ROUTES, "student")
+PROTECTED_ROUTES.update(
+    dict.fromkeys(
+        (
+            "/api/v1/faculty/me",
+            "/api/v1/faculty/dashboard",
+            "/api/v1/faculty/courses",
+            "/api/v1/faculty/courses/{offering_id}",
+            "/api/v1/faculty/courses/{offering_id}/students",
+        ),
+        "faculty",
+    )
+)
 
 
 def test_faculty_access(db_session):
@@ -71,22 +76,24 @@ def test_faculty_access(db_session):
     from app.faculty.repository import FacultyRepository
     from app.main import app
 
-    d=faculty_fixture(db_session)
-    client=d["client"]
-    token=login(client,username="one").json()["access_token"]
-    auth=auth_headers(token)
-    for path,methods in app.openapi()["paths"].items():
-        if path.startswith("/api/v1/me") or path.startswith("/api/v1/faculty"):
-            wrong=auth if path.startswith("/api/v1/me") else auth_headers(d["token_a"])
-            url=re.sub(r"\{[^}]+\}",str(uuid4()),path)
+    d = faculty_fixture(db_session)
+    client = d["client"]
+    token = login(client, username="one").json()["access_token"]
+    auth = auth_headers(token)
+    roles = {re.sub(r"\{[^}]+\}", "{}", path): role for path, role in PROTECTED_ROUTES.items()}
+    for path, methods in app.openapi()["paths"].items():
+        allowed = roles.get(re.sub(r"\{[^}]+\}", "{}", path))
+        if allowed:
+            wrong = auth if allowed == "student" else auth_headers(d["token_a"])
+            url = re.sub(r"\{[^}]+\}", str(uuid4()), path)
             for method in methods:
-                assert client.request(method,url,headers=wrong).status_code==403,path
-    for key in [("B",1),("A",2)]:
-        url="/api/v1/faculty/courses/"+str(d["offerings"][key].id)
-        for suffix in ("","/students"):
-            assert client.get(url+suffix,headers=auth).status_code==404
+                assert client.request(method, url, headers=wrong).status_code == 403, path
+    for key in [("B", 1), ("A", 2)]:
+        url = "/api/v1/faculty/courses/" + str(d["offerings"][key].id)
+        for suffix in ("", "/students"):
+            assert client.get(url + suffix, headers=auth).status_code == 404
     # Exercise tenant scoping independently of globally unique instructor IDs.
-    repo=FacultyRepository(db_session,d["tenant_b"].id)
+    repo = FacultyRepository(db_session, d["tenant_b"].id)
     assert not repo.courses(d["one"].id)
 
 

@@ -191,17 +191,28 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
             session.flush()
 
             staff = []
-            for number in range(1,5):
-                username=f"faculty{number:02d}"
-                account=User(id=stable_id(slug,"user",username),tenant_id=tenant_id,
-                    username=username,password_hash=hasher.hash(demo_password),role="faculty")
+            for number in range(1, 5):
+                username = f"faculty{number:02d}"
+                account = User(
+                    id=stable_id(slug, "user", username),
+                    tenant_id=tenant_id,
+                    username=username,
+                    password_hash=hasher.hash(demo_password),
+                    role="faculty",
+                )
                 session.add(account)
                 session.flush()
-                profile=FacultyProfile(id=stable_id(slug,"faculty",username),tenant_id=tenant_id,
-                    user_id=account.id,employee_number=f"FAC-{number:03d}",
+                profile = FacultyProfile(
+                    id=stable_id(slug, "faculty", username),
+                    tenant_id=tenant_id,
+                    user_id=account.id,
+                    employee_number=f"FAC-{number:03d}",
                     full_name=f"Fictional Instructor {number:02d}",
-                    email=f"{username}@{slug}.example.test",department_name="Computing",
-                    designation="Lecturer",status="active")
+                    email=f"{username}@{slug}.example.test",
+                    department_name="Computing",
+                    designation="Lecturer",
+                    status="active",
+                )
                 session.add(profile)
                 staff.append(profile)
             session.flush()
@@ -406,12 +417,30 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
             session.add_all([*scale, historical_offering, assessment])
             session.flush()
             for index, section in enumerate(offerings):
-                session.add(Instructor(tenant_id=tenant_id,course_offering_id=section.id,
-                    faculty_id=staff[index%3].id,role="primary"))
-            session.add(Instructor(tenant_id=tenant_id,course_offering_id=offerings[0].id,
-                faculty_id=staff[2].id,role="assistant"))
-            session.add(Instructor(tenant_id=tenant_id,course_offering_id=historical_offering.id,
-                faculty_id=staff[0].id,role="primary"))
+                session.add(
+                    Instructor(
+                        tenant_id=tenant_id,
+                        course_offering_id=section.id,
+                        faculty_id=staff[index % 3].id,
+                        role="primary",
+                    )
+                )
+            session.add(
+                Instructor(
+                    tenant_id=tenant_id,
+                    course_offering_id=offerings[0].id,
+                    faculty_id=staff[2].id,
+                    role="assistant",
+                )
+            )
+            session.add(
+                Instructor(
+                    tenant_id=tenant_id,
+                    course_offering_id=historical_offering.id,
+                    faculty_id=staff[0].id,
+                    role="primary",
+                )
+            )
             session.add_all(
                 [
                     TenantModule(tenant_id=tenant_id, module="library"),
