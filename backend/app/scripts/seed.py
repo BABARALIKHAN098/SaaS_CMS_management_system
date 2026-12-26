@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
 from io import BytesIO
 from uuid import NAMESPACE_URL, UUID, uuid5
@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.academics.models import Course, CourseOffering, Enrollment, Program, Student, Term
 from app.assignments.models import Assignment, Submission
 from app.assignments.pdf import validate_pdf
-from app.attendance.models import AttendanceRecord
+from app.attendance.models import AttendanceAudit, AttendanceRecord, AttendanceSession
 from app.auth.models import AuditLog, RefreshToken, User
 from app.core.config import settings
 from app.course_resources.models import CourseMaterial, CourseSyllabus, OnlineSession
@@ -37,7 +37,8 @@ def stable_id(tenant_slug: str, kind: str, value: str) -> UUID:
 
 
 def seed_demo_data(engine: Engine, demo_password: str) -> None:
-    today = date.today()
+    now = datetime.now(UTC)
+    today = now.date()
     hasher = PasswordHasher()
     pdf_writer = PdfWriter()
     pdf_writer.add_blank_page(width=72, height=72)
@@ -49,6 +50,9 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
         demo_slugs = tuple(slug for slug, *_ in TENANTS)
         demo_ids = select(Tenant.id).where(Tenant.slug.in_(demo_slugs))
         for model in (
+            AttendanceAudit,
+            AttendanceRecord,
+            AttendanceSession,
             Instructor,
             FacultyProfile,
             AcademicCalendarEvent,
@@ -73,10 +77,6 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
             Exam,
             MakeupClass,
             ClassSession,
-            Exam,
-            MakeupClass,
-            ClassSession,
-            AttendanceRecord,
             RefreshToken,
             AuditLog,
             Enrollment,
@@ -99,6 +99,7 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
                 slug=slug,
                 primary_color=color,
                 attendance_minimum_percent=75,
+                attendance_enabled_at=datetime.combine(today, time.min, UTC),
                 timezone="UTC",
             )
             session.add(tenant)
@@ -483,6 +484,8 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
                     pinned=True,
                 )
             )
+            rolls = demo_rolls(session, tenant, staff, offerings, now)
+            audit_entries=[]
             for student_index in range(10):
                 registration = f"{short_code}-FIC-{student_index + 1:03d}"
                 user = User(
@@ -629,19 +632,127 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
                         below_minimum = student_index < 2 and course_index == 0
                         absent_count = 7 if below_minimum else 2
                         status = "absent" if attendance_index < absent_count else "present"
-                        session.add(
-                            AttendanceRecord(
-                                id=stable_id(
-                                    slug,
-                                    "attendance",
-                                    f"{registration}:{offering.id}:{attendance_index}",
-                                ),
-                                tenant_id=tenant_id,
-                                enrollment_id=enrollment_id,
-                                class_date=today - timedelta(days=attendance_index + 1),
-                                status=status,
-                            )
+                        day = today - timedelta(days=attendance_index + 1)
+                        record = AttendanceRecord(
+                            id=stable_id(
+                                slug,
+                                "attendance",
+                                f"{registration}:{offering.id}:{attendance_index}",
+                            ),
+                            tenant_id=tenant_id,
+                            enrollment_id=enrollment_id,
+                            class_date=day,
+                            status=status,
                         )
+                        if (offering.id, day) in rolls:
+                            roll, actor, stamp = rolls[offering.id, day]
+                            record.attendance_session_id = roll.id
+                            record.course_offering_id = offering.id
+                            record.marked_at = stamp
+                            record.marked_by = str(actor) if actor else "system"
+                            record.source = "faculty" if actor else "auto_absent"
+                            audit_entries.append(
+                                AttendanceAudit(
+                                    tenant_id=tenant_id,
+                                    attendance_session_id=roll.id,
+                                    attendance_record_id=record.id,
+                                    user_id=actor,
+                                    action="submit" if actor else "auto_absent",
+                                    new_status=status,
+                                    changed_at=stamp,
+                                )
+                            )
+                        session.add(record)
+            session.flush()
+            session.add_all(audit_entries)
+
+
+def demo_rolls(db, tenant, staff, offerings, now):
+    # Link only genuine dated examples. Other legacy dates retain their original totals.
+    today = now.date()
+    rolls = {}
+    for index, offering in enumerate(offerings):
+        instructor = staff[index % 3]
+        weekday = index % 5
+        day = today - timedelta(days=7 + (today.weekday() - weekday) % 7)
+        stamp = datetime.combine(day, time(10, 30), UTC)
+        roll = AttendanceSession(
+            id=stable_id(tenant.slug, "roll", str(index)),
+            tenant_id=tenant.id,
+            course_offering_id=offering.id,
+            class_date=day,
+            start_time=time(9),
+            end_time=time(10, 30),
+            kind="regular",
+            source_id=stable_id(tenant.slug, "class_session", f"{offering.id}:0"),
+            status="locked",
+            submitted_by_faculty_id=instructor.id,
+            submitted_at=stamp,
+            locked_at=stamp + timedelta(days=1),
+            edit_until=stamp + timedelta(days=1),
+            version=1,
+        )
+        db.add(roll)
+        rolls[offering.id, day] = roll, instructor.user_id, stamp
+    db.flush()
+    for roll, actor, stamp in rolls.values():
+        db.add(
+            AttendanceAudit(
+                tenant_id=tenant.id,
+                attendance_session_id=roll.id,
+                changed_at=roll.locked_at,
+                action="lock",
+            )
+        )
+    for index, offset, state in [
+        (0, 2, "auto_absent"),
+        (1, 1, "submitted"),
+        (0, 0, "open"),
+        (1, 0, "open"),
+    ]:
+        date_of_class = today - timedelta(days=offset)
+        offering = offerings[index]
+        source = MakeupClass(
+            id=stable_id(tenant.slug, "roll_source", f"{index}:{offset}"),
+            tenant_id=tenant.id,
+            course_offering_id=offering.id,
+            class_date=date_of_class,
+            start_time=time.min,
+            end_time=time(0, 30),
+            room=offering.room,
+            reason="Fictional attendance practice",
+            status="scheduled" if not offset else "held",
+        )
+        db.add(source)
+        db.flush()
+        submitted = state == "submitted"
+        stamp = (
+            now if not submitted else datetime.combine(today, time.min, UTC) - timedelta(seconds=1)
+        )
+        roll = AttendanceSession(
+            id=stable_id(tenant.slug, "roll", f"{index}:{offset}"),
+            tenant_id=tenant.id,
+            course_offering_id=offering.id,
+            class_date=date_of_class,
+            start_time=source.start_time,
+            end_time=source.end_time,
+            kind="makeup",
+            source_id=source.id,
+            status=state,
+            submitted_by_faculty_id=staff[index].id if submitted else None,
+            submitted_at=stamp if submitted else None,
+            version=int(bool(offset)),
+            edit_until=stamp + timedelta(days=1) if offset else None,
+        )
+        db.add(roll)
+        if offset:
+            rolls[offering.id, date_of_class] = (
+                roll,
+                staff[index].user_id if submitted else None,
+                stamp,
+            )
+    db.flush()
+    return rolls
 
 
 def main() -> None:

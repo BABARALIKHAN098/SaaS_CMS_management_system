@@ -15,6 +15,7 @@ from app.auth.router import router as auth_router
 from app.core.config import settings
 from app.course_resources.router import router as course_resources_router
 from app.events.router import router as events_router
+from app.faculty.roll_router import router as roll_router
 from app.faculty.router import router as faculty_router
 from app.fees.router import router as fees_router
 from app.grades.router import router as grades_router
@@ -38,6 +39,7 @@ app.include_router(student_features_router, prefix="/api/v1")
 app.include_router(course_resources_router, prefix="/api/v1")
 app.include_router(services_router, prefix="/api/v1")
 app.include_router(events_router, prefix="/api/v1")
+app.include_router(roll_router, prefix="/api/v1")
 app.include_router(faculty_router, prefix="/api/v1")
 app.include_router(fees_router, prefix="/api/v1")
 app.include_router(grades_router, prefix="/api/v1")
@@ -96,6 +98,10 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
         "rate_limited": ("rate_limited", "Too many attempts"),
         "Unauthorized": ("unauthorized", "Unauthorized"),
         "Forbidden": ("forbidden", "Forbidden"),
+        "attendance_locked": ("attendance_locked", "The attendance window has closed."),
+        "attendance_changed": ("attendance_changed", "The roster changed. Reload before editing."),
+        "unavailable_class": ("unavailable_class", "This class cannot be marked now."),
+        "incomplete_roster": ("incomplete_roster", "Mark each eligible student exactly once."),
         "not_found": ("not_found", "Not found"),
     }
     code, message = messages.get(code, ("http_error", "Request failed"))

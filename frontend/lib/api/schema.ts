@@ -295,6 +295,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/faculty/attendance/classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List assigned classes by tenant date */
+        get: operations["classes_api_v1_faculty_attendance_classes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/faculty/attendance/sessions/{session_key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the eligible roster and server deadline */
+        get: operations["read_roll_api_v1_faculty_attendance_sessions__session_key__get"];
+        /** Submit a complete roster or correct its current version */
+        put: operations["submit_api_v1_faculty_attendance_sessions__session_key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/faculty/courses/{offering_id}/attendance/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review individual attendance and course-wide risk */
+        get: operations["attendance_summary_api_v1_faculty_courses__offering_id__attendance_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/faculty/me": {
         parameters: {
             query?: never;
@@ -1081,6 +1133,65 @@ export interface components {
             /** Has More */
             has_more: boolean;
         };
+        /** ClassItem */
+        ClassItem: {
+            /** Session Key */
+            session_key: string;
+            /**
+             * Offering Id
+             * Format: uuid
+             */
+            offering_id: string;
+            /**
+             * Class Date
+             * Format: date
+             */
+            class_date: string;
+            /** Code */
+            code: string;
+            /** Title */
+            title: string;
+            /** Section */
+            section: string;
+            /**
+             * Start Time
+             * Format: time
+             */
+            start_time: string;
+            /**
+             * End Time
+             * Format: time
+             */
+            end_time: string;
+            /** Room */
+            room: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "regular" | "makeup";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_started" | "open" | "submitted" | "locked" | "auto_absent" | "cancelled" | "holiday";
+            /** Can Edit */
+            can_edit: boolean;
+            /** Deadline */
+            deadline: string | null;
+        };
+        /** Classes */
+        Classes: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Timezone */
+            timezone: string;
+            /** Items */
+            items: components["schemas"]["ClassItem"][];
+        };
         /** ClassmateComparison */
         ClassmateComparison: {
             /** Highest Cgpa */
@@ -1091,6 +1202,25 @@ export interface components {
             ahead: number;
             /** Behind */
             behind: number;
+        };
+        /** CourseAttendance */
+        CourseAttendance: {
+            /** Sessions Held */
+            sessions_held: number;
+            /** Average */
+            average: number | null;
+            /** At Risk Count */
+            at_risk_count: number;
+            /** Minimum Percent */
+            minimum_percent: number;
+            /** Items */
+            items: components["schemas"]["StudentTotals"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
         };
         /** Dashboard */
         Dashboard: {
@@ -1305,6 +1435,11 @@ export interface components {
              * @default []
              */
             classes: components["schemas"]["Today"][];
+            /**
+             * Awaiting
+             * @default []
+             */
+            awaiting: components["schemas"]["ClassItem"][];
         };
         /** FacultyProfileResponse */
         FacultyProfileResponse: {
@@ -1470,6 +1605,21 @@ export interface components {
             page_size: number;
             /** Total */
             total: number;
+        };
+        /** Mark */
+        Mark: {
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "present" | "late" | "absent" | "leave";
+            /** Remark */
+            remark?: string | null;
         };
         /** MaterialItem */
         MaterialItem: {
@@ -1676,6 +1826,37 @@ export interface components {
             cgpa_excluding_failed: string | null;
             comparison: components["schemas"]["ClassmateComparison"] | null;
         };
+        /** RollCall */
+        RollCall: {
+            meeting: components["schemas"]["ClassItem"];
+            /** Version */
+            version: number;
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+            /** Remaining Seconds */
+            remaining_seconds: number;
+            /** Students */
+            students: components["schemas"]["RollStudent"][];
+        };
+        /** RollStudent */
+        RollStudent: {
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /** Registration Number */
+            registration_number: string;
+            /** Full Name */
+            full_name: string;
+            /** Status */
+            status: ("present" | "late" | "absent" | "leave") | null;
+            /** Remark */
+            remark: string | null;
+        };
         /** Roster */
         Roster: {
             /** Items */
@@ -1721,6 +1902,35 @@ export interface components {
             program_name: string;
             /** Enrollment Status */
             enrollment_status: string;
+        };
+        /** StudentTotals */
+        StudentTotals: {
+            /** Registration Number */
+            registration_number: string;
+            /** Full Name */
+            full_name: string;
+            /** Present */
+            present: number;
+            /** Absent */
+            absent: number;
+            /** Late */
+            late: number;
+            /** Leave */
+            leave: number;
+            /** Percent */
+            percent: number | null;
+            /** At Risk */
+            at_risk: boolean;
+        };
+        /** Submission */
+        Submission: {
+            /**
+             * Version
+             * @default 0
+             */
+            version: number;
+            /** Records */
+            records: components["schemas"]["Mark"][];
         };
         /** SubmissionReceipt */
         SubmissionReceipt: {
@@ -2620,6 +2830,292 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    classes_api_v1_faculty_attendance_classes_get: {
+        parameters: {
+            query?: {
+                date?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Classes"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_roll_api_v1_faculty_attendance_sessions__session_key__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                session_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RollCall"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    submit_api_v1_faculty_attendance_sessions__session_key__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                session_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Submission"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RollCall"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    attendance_summary_api_v1_faculty_courses__offering_id__attendance_summary_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                sort?: "percentage";
+                order?: "asc" | "desc";
+                at_risk_only?: boolean;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                offering_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseAttendance"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

@@ -1,3 +1,4 @@
+from datetime import timedelta
 from typing import Annotated
 from uuid import UUID
 
@@ -9,6 +10,8 @@ from app.core.dependencies import require_role
 from app.core.schemas import ErrorResponse
 from app.core.security import CurrentContext
 from app.faculty.repository import FacultyRepository
+from app.faculty.roll_repository import RollRepository
+from app.faculty.roll_service import now_utc
 from app.faculty.schemas import Detail, FacultyDashboard, FacultyProfileResponse, Offering, Roster
 from app.timetable.router import tenant_today
 
@@ -40,12 +43,28 @@ def faculty_dashboard(context: Context, repo: Repo):
     rows = repo.courses(context.faculty_id, term.id)
     by_id = {r.offering_id: r for r in rows}
     classes = []
-    for slot in repo.schedule(list(by_id), tenant_today(term.timezone)):
+    today = tenant_today(term.timezone)
+    for slot in repo.schedule(list(by_id), today):
         row = by_id[slot.offering_id]
         classes.append(dict(slot, code=row.code, section=row.section, title=row.title))
     offerings, seats = repo.totals(context.faculty_id, term.id)
+    rolls = RollRepository(repo.session, context.tenant_id)
+    tenant = rolls.tenant()
+    now = now_utc()
+    hours = tenant.attendance_auto_absent_after_hours + tenant.attendance_edit_window_hours
+    first = today - timedelta(days=(hours + 23) // 24)
+    awaiting = []
+    if rolls.active_profile(context.user_id).status == "active":
+        for meeting in rolls.meetings(first, today, faculty_id=context.faculty_id):
+            item = meeting.item(tenant, now, True)
+            if item.status in ("open", "auto_absent") and item.can_edit:
+                awaiting.append(item)
     return FacultyDashboard(
-        term_name=term.name, offering_count=offerings, enrolled_count=seats, classes=classes
+        awaiting=awaiting,
+        term_name=term.name,
+        offering_count=offerings,
+        enrolled_count=seats,
+        classes=classes,
     )
 
 

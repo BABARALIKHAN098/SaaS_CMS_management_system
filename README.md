@@ -201,6 +201,16 @@ The demo omits staff administration, fee payments, event registration, email and
 
 ## Faculty demo
 
-Run the usual migration and seed commands above. On either demo tenant (demo-a or demo-b), sign in as `faculty01`, `faculty02`, `faculty03`, or `faculty04` with the throwaway password configured in `DEMO_PASSWORD`. The first three accounts teach three current sections each. The third assists on the first account's first section. The fourth has no assignments. Visit `/faculty/dashboard` and `/faculty/courses` to explore the read-only portal.
+Run the usual migration and seed commands above. On either demo tenant (demo-a or demo-b), sign in as `faculty01`, `faculty02`, `faculty03`, or `faculty04` with the throwaway password configured in `DEMO_PASSWORD`. The first three accounts teach three current sections each. The third assists on the first account's first section. The fourth has no assignments. Visit `/faculty/dashboard` and `/faculty/courses` to explore assigned courses and attendance.
 
 OpenAPI documents the five faculty GET operations under `/api/v1/faculty` at `/docs`. Use `term_id` for a previously assigned term and `page` and `page_size` on a roster.
+
+## Faculty attendance demo
+
+Run `docker compose up --build -d` and wait for the API health check. On an isolated demo database, `docker compose exec backend python -m app.scripts.seed` rebuilds both reserved demo tenants. Use the existing faculty demo password from `DEMO_PASSWORD` and sign in as `faculty01` or `faculty02`. Open **Attendance**, select today's 00:00 UTC makeup meeting and mark the roster. The midnight practice slot makes the demo available on the UTC date the seed runs. Remarks appear on the student attendance page.
+
+For `faculty01`, go back two days to review an automatically marked roster. For `faculty02`, go back one day to review a submitted roster. Go back one to two weeks for a locked class. Before new marks the seed retains 1,100 attendance records and two students below threshold per university. In demo-a, sign in as `A-FIC-001` to check the student view.
+
+The attendance-worker service runs on startup and every 15 minutes. Run a single sweep with `docker compose exec backend python -m app.scripts.attendance_auto_absent --once`. Inspect totals with `docker compose logs attendance-worker`. The defaults allow 24 hours after class end before automatic absence and 24 hours from initial marking to correct it. Existing deployments begin tracking new meetings when migration 0012 runs.
+
+Use `faculty03` to try the shared section as an assistant and `faculty04` for the empty state. The example password in `.env.example` is `demo-only-change-me`. To check the query counts, set `TIMETABLE_POSTGRES_TEST_URL` to a disposable PostgreSQL database where the test account can create a temporary schema and run `pytest -s tests/test_attendance_performance.py` from `backend`. The test also exercises a 150-student roster.

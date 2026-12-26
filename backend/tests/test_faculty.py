@@ -154,7 +154,7 @@ def test_faculty_routes(db_session):
     term.is_current = False
     db_session.commit()
     assert get("dashboard").json() == dict(
-        term_name=None, offering_count=0, enrolled_count=0, classes=[]
+        term_name=None, offering_count=0, enrolled_count=0, classes=[], awaiting=[]
     )
     assert get("courses").json() == []
     assert len(get(f"courses?term_id={term.id}").json()) == 2

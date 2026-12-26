@@ -57,6 +57,9 @@ PROTECTED_ROUTES = dict.fromkeys(STUDENT_ROUTES, "student")
 PROTECTED_ROUTES.update(
     dict.fromkeys(
         (
+            "/api/v1/faculty/attendance/classes",
+            "/api/v1/faculty/attendance/sessions/{session_key}",
+            "/api/v1/faculty/courses/{offering_id}/attendance/summary",
             "/api/v1/faculty/me",
             "/api/v1/faculty/dashboard",
             "/api/v1/faculty/courses",

@@ -25,7 +25,7 @@ const navigation = [
 ];
 
 const facultyNavigation = [
-  { label: "Faculty portal", links: [["/faculty/dashboard", "Dashboard"], ["/faculty/courses", "My Courses"]] },
+  { label: "Faculty portal", links: [["/faculty/dashboard", "Dashboard"], ["/faculty/courses", "My Courses"], ["/faculty/attendance", "Attendance"]] },
 ];
 
 function Navigation({ onNavigate, libraryEnabled }: { onNavigate?: () => void; libraryEnabled: boolean }) {

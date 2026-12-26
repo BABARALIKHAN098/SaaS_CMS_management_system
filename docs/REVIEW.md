@@ -181,3 +181,38 @@ Copy this block for each new spec.
 - The migration passes an empty upgrade, downgrade and re-upgrade and PostgreSQL constraint checks. The seed is repeatable. Backup verification includes both new tables.
 
 - Local regression checks passed with 106 backend tests and 9 additional PostgreSQL tests, 42 frontend tests, lint and TypeScript. Three Playwright journeys passed using the CI login limit. Axe found zero violations across dashboard, courses, detail and roster at five widths in light and dark modes.
+
+### Spec 11 Faculty Attendance Management
+
+Branch `spec-11-faculty-attendance` builds on Spec 10, merged in PR #14 at `f8163ce`. See the [discovery note](discovery/faculty-attendance.md) and [implementation decisions](../DECISIONS.md#spec-11-faculty-attendance).
+
+- Faculty can review their assigned regular and makeup classes by local date, mark a roster, correct eligible submissions and filter the course summary by risk. The dashboard lists open calls and correctable automatic absences. The existing student view reads the same records and uses the shared calculation.
+- Migration 0012 adds meeting sessions, enrollment end dates, audit history and tenant deadlines. New marks are unique per meeting to support two classes on the same day. Unlinked history remains unique per date. The repeatable demo retains 1,100 marks per tenant, including 75 linked marks. The CI backup check covers sessions, records and attendance audits.
+- The worker runs at startup and every 15 minutes, making a separate transaction per overdue class. Tests exercise holidays, cancelled classes, enrollment timing, different settings, replay, last-second teacher submission, corrections, locking and the exact boundary. No notifications or unlock features are included.
+- Removing the tenant predicate made the repository accept another tenant's assignment. Removing the instructor predicate allowed a colleague's class to be read. Each mutation independently failed `test_attendance_isolation`. Restoring both guards passed the isolation suite. CI repeats both proofs.
+- PostgreSQL EXPLAIN used the tenant and offering indexes, `uq_mark_session` for roster and correction lookups, `uq_roll_slot` for session lookup and `uq_legacy_mark` for unlinked dates. The existing indexes and integrity constraints cover these plans. No additional performance index was needed.
+
+#### Local PostgreSQL 16 measurements
+
+One TestClient request per operation in an isolated seeded schema, with a warm dashboard. SQL counts include authentication. The large class starts empty and then every mark is corrected. Measurements are elapsed times for individual samples, not latency guarantees.
+
+| Operation | SQL executions | Elapsed ms |
+| --- | ---: | ---: |
+| Dashboard | 13 | 232.6 |
+| Daily classes | 9 | 75.0 |
+| Roster | 11 | 127.4 |
+| First submission | 15 | 155.7 |
+| Correction | 15 | 214.2 |
+| Course summary | 7 | 104.4 |
+| Worker, two tenants with no overdue classes | 13 | 96.5 |
+| Roster of 150 | 11 | 127.7 |
+| First submission of 150 | 15 | 278.8 |
+| Correction of all 150 | 15 | 497.9 |
+| Summary of 150 | 7 | 402.3 |
+| Worker, simulated 25-hour catch-up with six automatic submissions and six locks | 67 | 940.6 |
+
+All seeded endpoints and the normal scheduled scan finished under 500 ms in this run. The additional multi-class catch-up took longer. The worker rechecks ownership of the time slot, eligibility and deadline under a separate offering lock for each missed meeting. CI reports fresh timings and plans via `tests/test_attendance_performance.py`.
+
+#### Verification
+
+The backend checks cover cross-role denials, assistant access, stale submissions, audit actors and IPs, tenant-local dates, summary ordering and pagination. The PostgreSQL test confirms that reordered marks and optional remarks stay with their students. The migration round trip also preserves the earlier SQLite upload-limit triggers. Frontend lint, type checking, the production build and 45 component tests passed. Three local Chromium journeys passed, including unsaved navigation, keyboard entry, submission, correction, student visibility and foreign-class denial. Axe reported zero violations on the class list, filtered summary and the roster at 360, 640, 768, 1024, 1440 and 1920 px in light and dark modes. Each roster radio target measured at least 44 by 44 px.

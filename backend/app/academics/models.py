@@ -137,6 +137,7 @@ class Enrollment(UUIDPrimaryKey, Timestamped, Base):
     status: Mapped[str] = mapped_column(
         String(20), nullable=False, default="enrolled", server_default="enrolled"
     )
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     enrolled_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 

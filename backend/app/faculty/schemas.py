@@ -3,6 +3,8 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
+from app.faculty.roll_schemas import ClassItem
+
 
 class FacultyProfileResponse(BaseModel):
     full_name: str
@@ -49,6 +51,7 @@ class FacultyDashboard(BaseModel):
     offering_count: int = 0
     enrolled_count: int = 0
     classes: list[Today] = []
+    awaiting: list[ClassItem] = []
 
 
 class StudentRow(BaseModel):
