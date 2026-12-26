@@ -5,6 +5,18 @@ from pathlib import Path
 BACKEND = Path(__file__).resolve().parents[2]
 CASES = (
     (
+        "app/faculty/roll_repository.py",
+        b"Instructor.tenant_id == self.tenant_id,",
+        b"",
+        "test_roll_call.py::test_attendance_isolation",
+    ),
+    (
+        "app/faculty/roll_repository.py",
+        b"Instructor.faculty_id == faculty_id,",
+        b"",
+        "test_roll_call.py::test_attendance_isolation",
+    ),
+    (
         "app/faculty/repository.py",
         b"Instructor.tenant_id == self.tenant_id,",
         b"",
@@ -51,9 +63,17 @@ def main() -> None:
             path.write_bytes(existing)
         if result.returncode != 1 or "AssertionError" not in result.stdout:
             raise SystemExit(f"The isolation check did not detect the change in {file}")
-        print(f"{test}: failed as expected with the guard removed from {file}")
+        print(f"{test}: failed as expected without {original.decode().strip()} in {file}")
     subprocess.run(
-        [sys.executable, "-B", "-m", "pytest", "tests/test_isolation.py", "-q"],
+        [
+            sys.executable,
+            "-B",
+            "-m",
+            "pytest",
+            "tests/test_isolation.py",
+            "tests/test_roll_call.py::test_attendance_isolation",
+            "-q",
+        ],
         cwd=BACKEND,
         check=True,
     )
