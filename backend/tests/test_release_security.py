@@ -28,7 +28,7 @@ def canonical(route: str) -> str:
 
 
 def test_every_api_route_has_an_explicit_access_classification():
-    expected = {canonical(route) for route in PROTECTED_ROUTES + tuple(PUBLIC_ROUTES)}
+    expected = {canonical(route) for route in tuple(PROTECTED_ROUTES) + tuple(PUBLIC_ROUTES)}
     observed = {canonical(route) for route in app.openapi()["paths"]}
     assert observed == expected
 
