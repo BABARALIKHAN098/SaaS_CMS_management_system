@@ -143,3 +143,9 @@ The assignment table controls authorization. Keep instructor_name synchronized w
 - The branch dependency audit flagged pypdf 6.21.4 (CVE-2026-150312). Raise the floor to the audit's fix version 7.2.0 and allow compatible 7.x releases. Check PDF handling and demo generation with 7.4.2.
 
 - The release browser suite exposed shared screen regressions. Keep the campus photograph and apply the active color scheme to the login panel, provide 44 px mobile top-bar targets, and draw resource arrows with borders to preserve exact accessible link names.
+
+## Spec 11 Faculty Attendance
+
+- Use [the attendance discovery note](docs/discovery/faculty-attendance.md). The existing demo timetable includes two Friday meetings of the same offering. The accepted plan replaces daily uniqueness for new marks with per-enrollment session uniqueness. Historical marks without a reliable session keep their original dates, results and a partial daily unique index. No invented actors. Downgrade is for empty databases because the older schema cannot represent two meetings in one day.
+- Composite foreign keys bind each new mark to its enrollment, offering, date and session. Generated source columns enforce a tenant-specific timetable reference for each kind. A dedicated attendance audit log holds IDs, state changes, action, timestamp and request IP only. System actions have no user or IP.
+- Attendance activation defaults to migration or tenant creation time. Record a known enrollment end as ended_at. An inactive enrollment with no trustworthy end is ineligible for reconstructed attendance.
