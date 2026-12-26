@@ -93,3 +93,44 @@ def test_faculty_login(db_session):
         ).status_code
         == 401
     )
+
+
+def test_faculty_routes(db_session):
+    from test_auth import login
+    from test_student_endpoints import headers
+
+    d = faculty_fixture(db_session)
+    client = d["client"]
+    auth = headers(login(client, username="one").json()["access_token"])
+
+    def get(path):
+        return client.get("/api/v1/faculty/" + path, headers=auth)
+
+    assert get("me").json()["employee_number"] == "1"
+    assert get("dashboard").json()["enrolled_count"] == 2
+    rows = get("courses").json()
+    assert len(rows) == 1
+    path = "courses/" + rows[0]["offering_id"]
+    assert get(path).json()["timetable"] == []
+    roster = path + "/students"
+    first = get(roster + "?page_size=1").json()
+    assert first["total"] == 2
+    assert set(first["items"][0]) == {
+        "registration_number",
+        "full_name",
+        "program_name",
+        "enrollment_status",
+    }
+    assert first["items"] != get(roster + "?page_size=1&page=2").json()["items"]
+    assert get(roster + "?page_size=101").status_code == 422
+    empty = d["offerings"]["A", 2, "B"]
+    db_session.add(
+        Instructor(
+            tenant_id=empty.tenant_id,
+            course_offering_id=empty.id,
+            faculty_id=d["one"].id,
+            role="assistant",
+        )
+    )
+    db_session.commit()
+    assert get(f"courses/{empty.id}/students").json()["items"] == []
