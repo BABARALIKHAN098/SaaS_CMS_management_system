@@ -1,6 +1,8 @@
 from datetime import timedelta
+from uuid import uuid4
 
-from sqlalchemy import and_, func, insert, or_, select, update
+from sqlalchemy import and_, bindparam, func, insert, literal, or_, select, update
+from sqlalchemy.dialects.postgresql import ARRAY
 
 from app.academics.models import Course, Enrollment, Student, Term
 from app.academics.models import CourseOffering as Offering
@@ -20,6 +22,25 @@ from app.tenants.models import Tenant
 from app.timetable.models import ClassSession, MakeupClass
 
 
+def _insert_roster_rows(conn, table, rows, per_student):
+    if conn.dialect.name != "postgresql":
+        conn.execute(insert(table), rows)
+        return
+    # Each row in this save shares one session, actor, source and timestamp.
+    # Send those values only once, and unnest the student-specific fields.
+    params = []
+    for name in per_student:
+        items = [row[name] for row in rows]
+        params.append(literal(items, type_=ARRAY(table.c[name].type)))
+    batch = func.unnest(*params).table_valued(*per_student).render_derived()
+    cols = list(rows[0])
+    fields = [
+        batch.c[name] if name in per_student else literal(rows[0][name], type_=table.c[name].type)
+        for name in cols
+    ]
+    conn.execute(insert(table).from_select(cols, select(*fields), include_defaults=False))
+
+
 class RollRepository(FacultyRepository):
     def tenant(self):
         return self.session.scalar(select(Tenant).where(Tenant.id == self.tenant_id))
@@ -37,12 +58,14 @@ class RollRepository(FacultyRepository):
     def lock_offering(self, offering_id):
         # Serialize initial submissions even before a session row exists.
         return self.session.scalar(
-            select(Offering.id)
-            .where(Offering.tenant_id == self.tenant_id, Offering.id == offering_id)
-            .with_for_update()
+            select(Tenant)
+            .join(Offering, Offering.tenant_id == Tenant.id)
+            .where(Tenant.id == self.tenant_id, Offering.id == offering_id)
+            .with_for_update(of=Offering)
+            .execution_options(populate_existing=True)
         )
 
-    def meetings(self, first, last, *, faculty_id=None, offering_id=None):
+    def meetings(self, first, last, *, faculty_id=None, offering_id=None, lock=False):
         def slots(model):
             query = (
                 select(model, Offering, Course, Term)
@@ -84,6 +107,8 @@ class RollRepository(FacultyRepository):
             query = query.where(Roll.course_offering_id.in_(self.assigned(faculty_id)))
         if offering_id is not None:
             query = query.where(Roll.course_offering_id == offering_id)
+        if lock:
+            query = query.with_for_update()
         rolls = {
             (r.course_offering_id, r.class_date, r.start_time): r
             for r in self.session.scalars(query.execution_options(populate_existing=True))
@@ -196,17 +221,52 @@ class RollRepository(FacultyRepository):
     def persist(self, roll, created, changed, audits):
         self.session.add(roll)
         self.session.flush()
+        conn = self.session.connection()
         if created:
-            self.session.execute(insert(Record), created, execution_options={"render_nulls": True})
+            _insert_roster_rows(
+                conn, Record.__table__, created, ("id", "enrollment_id", "status", "remarks")
+            )
         if changed:
             table = Record.__table__
-            from sqlalchemy import bindparam
-
             stmt = update(table).where(
                 table.c.tenant_id == self.tenant_id,
                 table.c.attendance_session_id == roll.id,
-                table.c.id == bindparam("record_key"),
             )
-            self.session.connection().execute(stmt, changed)
+            if conn.dialect.name == "postgresql":
+                # Use one UPDATE FROM for the entire roster, with typed arrays so
+                # even a batch of entirely null remarks has a stable query plan.
+                batch = (
+                    func.unnest(
+                        bindparam("ids", type_=ARRAY(table.c.id.type)),
+                        bindparam("statuses", type_=ARRAY(table.c.status.type)),
+                        bindparam("remarks_batch", type_=ARRAY(table.c.remarks.type)),
+                    )
+                    .table_valued("rid", "new_status", "new_remark")
+                    .render_derived()
+                )
+                stmt = stmt.where(table.c.id == batch.c.rid).values(
+                    status=batch.c.new_status,
+                    remarks=batch.c.new_remark,
+                    marked_at=changed[0]["marked_at"],
+                    marked_by=changed[0]["marked_by"],
+                    source=changed[0]["source"],
+                )
+                conn.execute(
+                    stmt,
+                    {
+                        "ids": [r["record_key"] for r in changed],
+                        "statuses": [r["status"] for r in changed],
+                        "remarks_batch": [r["remarks"] for r in changed],
+                    },
+                )
+            else:
+                conn.execute(stmt.where(table.c.id == bindparam("record_key")), changed)
         if audits:
-            self.session.execute(insert(Audit), audits, execution_options={"render_nulls": True})
+            for audit in audits:
+                audit["id"] = uuid4()
+            _insert_roster_rows(
+                conn,
+                Audit.__table__,
+                audits,
+                ("id", "attendance_record_id", "previous_status", "new_status"),
+            )

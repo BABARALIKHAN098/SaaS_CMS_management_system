@@ -24,6 +24,21 @@ def link(field, table):
     return sa.ForeignKeyConstraint(["tenant_id", field], [table + ".tenant_id", table + ".id"])
 
 
+def restore_sqlite_upload_limit():
+    # SQLite batch changes rebuild tenants and discard the triggers from 0004.
+    if op.get_bind().dialect.name != "sqlite":
+        return
+    for suffix, event in (("insert", "INSERT"), ("update", "UPDATE OF submission_upload_limit_mb")):
+        op.execute(f"""
+            CREATE TRIGGER IF NOT EXISTS ck_tenants_submission_upload_limit_mb_{suffix}
+            BEFORE {event} ON tenants
+            WHEN NEW.submission_upload_limit_mb NOT BETWEEN 10 AND 20
+            BEGIN
+                SELECT RAISE(ABORT, 'submission_upload_limit_mb must be between 10 and 20');
+            END
+        """)
+
+
 def upgrade():
     with op.batch_alter_table("tenants") as b:
         for key, name in [
@@ -40,6 +55,7 @@ def upgrade():
                 server_default=sa.func.now(),
             )
         )
+    restore_sqlite_upload_limit()
     op.add_column("enrollments", sa.Column("ended_at", sa.DateTime(timezone=True)))
     op.create_table(
         "attendance_sessions",
@@ -178,3 +194,4 @@ def downgrade():
             "attendance_enabled_at",
         ):
             b.drop_column(key)
+    restore_sqlite_upload_limit()

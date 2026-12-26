@@ -186,3 +186,82 @@ def test_schedule_and_eligibility(school):
             ).status_code
             == 422
         )
+
+
+def test_assistant_versioning_and_public_fields(school, monkeypatch):
+    from app.attendance.models import AttendanceAudit, AttendanceSession
+    from app.faculty.models import Instructor
+
+    d = school
+    db = d["db_session"]
+    c = d["client"]
+    oid = d["offerings"]["A", 1].id
+    teacher = d["auth"]
+    db.add(
+        Instructor(
+            tenant_id=d["tenant_a"].id,
+            course_offering_id=oid,
+            faculty_id=d["two"].id,
+            role="assistant",
+        )
+    )
+    db.commit()
+    assistant = headers(login(c, username="two").json()["access_token"])
+    path, marks = today(d)
+    roster = c.get(path, headers=teacher).json()
+    assert set(roster) == {"meeting", "students", "remaining_seconds", "server_time", "version"}
+    assert set(roster["students"][0]) == {
+        "registration_number",
+        "full_name",
+        "enrollment_id",
+        "status",
+        "remark",
+    }
+    assert set(roster["meeting"]) == {
+        "offering_id",
+        "session_key",
+        "class_date",
+        "code",
+        "title",
+        "section",
+        "start_time",
+        "end_time",
+        "room",
+        "kind",
+        "status",
+        "can_edit",
+        "deadline",
+    }
+    body = dict(records=marks, version=roster["version"])
+    assert c.put(path, headers=assistant, json=body).status_code == 200
+    assert db.query(AttendanceSession).one().submitted_by_faculty_id == d["two"].id
+    marks[0]["status"] = "absent"
+    stale = c.put(path, headers=teacher, json=body)
+    assert stale.status_code == 409 and stale.json()["code"] == "attendance_changed"
+    assert set(stale.json()) == {"code", "message", "request_id"}
+    assert c.put(path, headers=teacher, json=body | dict(version=1)).status_code == 200
+    audit = db.query(AttendanceAudit).filter_by(action="correct").one()
+    assert audit.user_id == d["one"].user_id and audit.ip_address
+    assert (audit.previous_status, audit.new_status) == ("present", "absent")
+    url = f"/api/v1/faculty/courses/{oid}/attendance/summary?page_size=1"
+    first = c.get(url + "&order=asc", headers=assistant).json()
+    assert set(first) == {
+        "total",
+        "items",
+        "sessions_held",
+        "page",
+        "page_size",
+        "average",
+        "at_risk_count",
+        "minimum_percent",
+    }
+    last = c.get(url + "&order=desc", headers=teacher).json()
+    assert first["total"] == last["total"] == 2
+    assert first["items"][0]["percent"] < last["items"][0]["percent"]
+    assert c.get(url + "&page=2", headers=teacher).json()["items"] == last["items"]
+    d["tenant_a"].timezone = "Asia/Karachi"
+    db.commit()
+    monkeypatch.setattr("app.faculty.roll_service.now_utc", lambda: NOW.replace(hour=20))
+    classes = c.get(BASE + "classes", headers=teacher).json()
+    assert set(classes) == {"day", "timezone", "items"}
+    assert classes["day"] == "2026-04-07"

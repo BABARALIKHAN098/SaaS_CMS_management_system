@@ -49,7 +49,9 @@ jobs:
       - name: Upgrade database
         run: alembic upgrade head
       - name: Test backend
-        run: pytest
+        run: pytest --ignore=tests/test_attendance_performance.py
+      - name: Report PostgreSQL roll call timings and query plans
+        run: pytest -s tests/test_attendance_performance.py
       - name: Report PostgreSQL assignment query plan
         run: pytest -s tests/test_timetable_postgres.py::test_postgresql_assignment_list_query_plan
       - name: Report PostgreSQL grades query plan
@@ -146,6 +148,9 @@ jobs:
             (SELECT count(*) FROM faculty_profiles),
             (SELECT count(*) FROM course_offering_instructors),
             (SELECT count(*) FROM enrollments),
+            (SELECT count(*) FROM attendance_sessions),
+            (SELECT count(*) FROM attendance_records),
+            (SELECT count(*) FROM attendance_audit_log),
             (SELECT count(*) FROM course_results),
             (SELECT string_agg(md5(brief_content), ',' ORDER BY id) FROM assignments WHERE brief_content IS NOT NULL),
             (SELECT string_agg(md5(file_content), ',' ORDER BY id) FROM submissions),
@@ -154,7 +159,7 @@ jobs:
           source_state="$(docker exec "$database_container" psql -U portal -d portal -At -c "$sql")"
           restored_state="$(docker exec "$database_container" psql -U portal -d portal_restore -At -c "$sql")"
           test "$source_state" = "$restored_state"
-          echo "Restored tenant, student, enrollment and result counts and all seeded PDF checksums match."
+          echo "Restored tenant, student, enrollment, attendance and result counts and all seeded PDF checksums match."
       - name: Start backend
         working-directory: backend
         run: |

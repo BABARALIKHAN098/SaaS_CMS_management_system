@@ -112,7 +112,7 @@ def get_meeting(repo, faculty_id, key, write=False):
         raise HTTPException(404, "not_found")
     if write:
         repo.lock_offering(oid)
-    for meeting in repo.meetings(day, day, offering_id=oid):
+    for meeting in repo.meetings(day, day, offering_id=oid, lock=write):
         if meeting.slot.start_time == start and meeting.key == key:
             return meeting
     raise HTTPException(404, "not_found")

@@ -58,10 +58,8 @@ class WorkerRepository(RollRepository):
         return pending
 
     def process(self, oid, day, key, now):
-        if not self.lock_offering(oid):
-            return False
-        tenant = self.tenant()
-        if tenant.status != "active":
+        tenant = self.lock_offering(oid)
+        if not tenant or tenant.status != "active":
             return False
         # Reload after waiting for any in-flight teacher submission or worker.
         for m in self.meetings(day, day, offering_id=oid):
