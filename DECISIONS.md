@@ -139,3 +139,5 @@ The assignment table controls authorization. Keep instructor_name synchronized w
 - Faculty course detail uses Overview and Students controls. The roster defaults to 20 rows, accepts up to 100 and caps page numbers at one million. Historical term filtering is available through the API.
 - SQLite test databases are discarded after use. A separate test runs upgrade, downgrade and upgrade on an empty schema before inserting constraint fixtures. The PostgreSQL run uses a temporary schema in a rolled-back transaction.
 - The development content security policy accepts the configured API origin to support isolated local testing. Production policy is unchanged.
+
+- The branch dependency audit flagged pypdf 6.21.4 (CVE-2026-150312). Raise the floor to the audit's fix version 7.2.0 and allow compatible 7.x releases. Check PDF handling and demo generation with 7.4.2.
