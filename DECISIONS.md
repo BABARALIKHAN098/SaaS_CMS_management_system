@@ -141,3 +141,5 @@ The assignment table controls authorization. Keep instructor_name synchronized w
 - The development content security policy accepts the configured API origin to support isolated local testing. Production policy is unchanged.
 
 - The branch dependency audit flagged pypdf 6.21.4 (CVE-2026-150312). Raise the floor to the audit's fix version 7.2.0 and allow compatible 7.x releases. Check PDF handling and demo generation with 7.4.2.
+
+- The release browser suite exposed shared screen regressions. Keep the campus photograph and apply the active color scheme to the login panel, provide 44 px mobile top-bar targets, and draw resource arrows with borders to preserve exact accessible link names.
