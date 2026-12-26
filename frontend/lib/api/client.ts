@@ -440,3 +440,26 @@ export const facultyCourse = (id: string) => backendRequest<FacultyTypes["Detail
 export const facultyStudents = (id: string, page: number) => backendRequest<FacultyTypes["Roster"]>(
   "/api/v1/faculty/courses/" + encodeURIComponent(id) + "/students?page=" + page
 );
+
+const attendanceBase = "/api/v1/faculty/attendance";
+export type Meeting = FacultyTypes["ClassItem"];
+export type RollCall = FacultyTypes["RollCall"];
+export type Mark = FacultyTypes["Mark"];
+export function attendanceClasses(day: string) {
+  return backendRequest<FacultyTypes["Classes"]>(attendanceBase + "/classes" +
+    (day ? "?date=" + encodeURIComponent(day) : ""));
+}
+export function attendanceRoster(key: string) {
+  return backendRequest<RollCall>(attendanceBase + "/sessions/" + encodeURIComponent(key));
+}
+export function saveAttendance(key: string, version: number, records: Mark[]) {
+  return backendRequest<RollCall>(attendanceBase + "/sessions/" + encodeURIComponent(key), {
+    method: "PUT", body: JSON.stringify({version, records}),
+  });
+}
+export function courseAttendance(id: string, page: number, riskOnly: boolean, order: "asc" | "desc") {
+  const query = new URLSearchParams({page: String(page), at_risk_only: String(riskOnly), order});
+  return backendRequest<FacultyTypes["CourseAttendance"]>(
+    "/api/v1/faculty/courses/" + encodeURIComponent(id) + "/attendance/summary?" + query
+  );
+}

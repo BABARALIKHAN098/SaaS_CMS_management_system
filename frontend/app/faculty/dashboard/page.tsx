@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useAuth } from "../../../components/providers";
 import { EmptyState } from "../../../components/page-states";
 import { facultyDashboard } from "../../../lib/api/client";
+import { MeetingList } from "../attendance/meeting-list";
 import { FacultyData } from "../shared";
 
 export default function FacultyDashboard() {
@@ -16,6 +17,11 @@ export default function FacultyDashboard() {
       <section className="panel">Enrolled students<strong>{data.enrolled_count}</strong></section>
       <section className="panel">Classes today<strong>{data.classes.length}</strong></section>
     </div>
+    <section className="faculty-list">
+      <div className="faculty-actions"><h2>Classes awaiting attendance</h2>
+        <Link href="/faculty/attendance">View all dates</Link></div>
+      {data.awaiting.length ? <MeetingList items={data.awaiting}/> : <p>No classes awaiting attendance.</p>}
+    </section>
     {!data.offering_count ? <EmptyState>{data.term_name ? "No courses assigned this term." : "There is no current term."}</EmptyState> :
       <section className="panel faculty-list"><h2>Today&rsquo;s classes</h2>
         {!data.classes.length && <p>No classes scheduled today.</p>}
@@ -25,7 +31,7 @@ export default function FacultyDashboard() {
         </article>)}
       </section>}
     <h2>Coming soon</h2>
-    <div className="faculty-grid">{["Attendance","Assignments","Grading","Marks entry","Announcements"].map(name =>
+    <div className="faculty-grid">{["Assignments","Grading","Marks entry","Announcements"].map(name =>
       <div key={name} className="panel" aria-disabled="true">{name}</div>)}</div>
   </>}</FacultyData>;
 }

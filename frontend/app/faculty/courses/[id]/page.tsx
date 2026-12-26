@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { EmptyState } from "../../../../components/page-states";
 import { facultyCourse, facultyStudents } from "../../../../lib/api/client";
+import { AttendanceSummary } from "../../attendance/summary";
 import { CourseTable, FacultyData } from "../../shared";
 
 const days = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
@@ -27,7 +28,11 @@ function Students({ id }: { id: string }) {
 
 export default function CourseDetail() {
   const { id } = useParams<{ id: string }>();
-  const [students, setStudents] = useState(false);
+  const router = useRouter();
+  const tab = useSearchParams().get("tab") ?? "overview";
+  function openTab(section: string) {
+    router.replace("/faculty/courses/" + encodeURIComponent(id) + "?tab=" + section, {scroll: false});
+  }
   const load = useCallback(() => facultyCourse(id), [id]);
   return <FacultyData key={id} load={load}>{course => <>
     <header className="page-heading"><p className="eyebrow">{course.term_name} / Section {course.section}</p>
@@ -35,10 +40,12 @@ export default function CourseDetail() {
       <p>{course.credit_hours} credit hours / {course.room ?? "Room pending"}</p>
     </header>
     <div className="faculty-actions" role="group" aria-label="Course sections">
-      <button className="button button-secondary" aria-pressed={!students} onClick={() => setStudents(false)}>Overview</button>
-      <button className="button button-secondary" aria-pressed={students} onClick={() => setStudents(true)}>Students ({course.enrolled_count})</button>
+      <button className="button button-secondary" aria-pressed={tab === "overview"} onClick={() => openTab("overview")}>Overview</button>
+      <button className="button button-secondary" aria-pressed={tab === "students"} onClick={() => openTab("students")}>Students ({course.enrolled_count})</button>
+      <button className="button button-secondary" aria-pressed={tab === "attendance"}
+        onClick={() => openTab("attendance")}>Attendance</button>
     </div>
-    {students ? <Students id={id} /> : <section className="panel faculty-list">
+    {tab === "attendance" ? <AttendanceSummary id={id}/> : tab === "students" ? <Students id={id} /> : <section className="panel faculty-list">
       <h2>Weekly timetable</h2>
       {!course.timetable.length && <p>No classes scheduled.</p>}
       {course.timetable.map((slot, i) => <article key={i}><strong>{days[slot.weekday]}</strong>
