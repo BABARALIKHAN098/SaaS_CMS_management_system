@@ -295,6 +295,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/faculty/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Faculty Profile */
+        get: operations["faculty_profile_api_v1_faculty_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/faculty/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Faculty Dashboard */
+        get: operations["faculty_dashboard_api_v1_faculty_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/faculty/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assigned Courses */
+        get: operations["assigned_courses_api_v1_faculty_courses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/faculty/courses/{offering_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Faculty Course */
+        get: operations["faculty_course_api_v1_faculty_courses__offering_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/faculty/courses/{offering_id}/students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Enrolled Students */
+        get: operations["enrolled_students_api_v1_faculty_courses__offering_id__students_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/fees/summary": {
         parameters: {
             query?: never;
@@ -1022,6 +1107,30 @@ export interface components {
             /** At Risk Courses */
             at_risk_courses: components["schemas"]["AtRiskCourse"][];
         };
+        /** Detail */
+        Detail: {
+            /**
+             * Offering Id
+             * Format: uuid
+             */
+            offering_id: string;
+            /** Code */
+            code: string;
+            /** Title */
+            title: string;
+            /** Section */
+            section: string;
+            /** Credit Hours */
+            credit_hours: number;
+            /** Room */
+            room: string | null;
+            /** Term Name */
+            term_name: string;
+            /** Enrolled Count */
+            enrolled_count: number;
+            /** Timetable */
+            timetable: components["schemas"]["Weekly"][];
+        };
         /** EnabledModules */
         EnabledModules: {
             /** Enabled */
@@ -1176,6 +1285,39 @@ export interface components {
             timezone: string;
             /** Items */
             items: components["schemas"]["ExamItem"][];
+        };
+        /** FacultyDashboard */
+        FacultyDashboard: {
+            /** Term Name */
+            term_name?: string | null;
+            /**
+             * Offering Count
+             * @default 0
+             */
+            offering_count: number;
+            /**
+             * Enrolled Count
+             * @default 0
+             */
+            enrolled_count: number;
+            /**
+             * Classes
+             * @default []
+             */
+            classes: components["schemas"]["Today"][];
+        };
+        /** FacultyProfileResponse */
+        FacultyProfileResponse: {
+            /** Full Name */
+            full_name: string;
+            /** Employee Number */
+            employee_number: string;
+            /** Email */
+            email: string;
+            /** Department Name */
+            department_name: string;
+            /** Designation */
+            designation: string;
         };
         /** FeeSummary */
         FeeSummary: {
@@ -1404,6 +1546,28 @@ export interface components {
             /** Unread Count */
             unread_count: number;
         };
+        /** Offering */
+        Offering: {
+            /**
+             * Offering Id
+             * Format: uuid
+             */
+            offering_id: string;
+            /** Code */
+            code: string;
+            /** Title */
+            title: string;
+            /** Section */
+            section: string;
+            /** Credit Hours */
+            credit_hours: number;
+            /** Room */
+            room: string | null;
+            /** Term Name */
+            term_name: string;
+            /** Enrolled Count */
+            enrolled_count: number;
+        };
         /** OfficeItem */
         OfficeItem: {
             /**
@@ -1444,8 +1608,10 @@ export interface components {
         Profile: {
             /** Full Name */
             full_name: string;
+            /** Role */
+            role: string;
             /** Registration Number */
-            registration_number: string;
+            registration_number: string | null;
             /** Tenant Name */
             tenant_name: string;
         };
@@ -1510,6 +1676,17 @@ export interface components {
             cgpa_excluding_failed: string | null;
             comparison: components["schemas"]["ClassmateComparison"] | null;
         };
+        /** Roster */
+        Roster: {
+            /** Items */
+            items: components["schemas"]["StudentRow"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
         /** SemesterGpa */
         SemesterGpa: {
             /** Semester Number */
@@ -1533,6 +1710,17 @@ export interface components {
         SessionList: {
             /** Items */
             items: components["schemas"]["SessionItem"][];
+        };
+        /** StudentRow */
+        StudentRow: {
+            /** Registration Number */
+            registration_number: string;
+            /** Full Name */
+            full_name: string;
+            /** Program Name */
+            program_name: string;
+            /** Enrollment Status */
+            enrollment_status: string;
         };
         /** SubmissionReceipt */
         SubmissionReceipt: {
@@ -1685,6 +1873,32 @@ export interface components {
             /** Items */
             items: components["schemas"]["WeekTimetableItem"][];
         };
+        /** Today */
+        Today: {
+            /**
+             * Offering Id
+             * Format: uuid
+             */
+            offering_id: string;
+            /**
+             * Start Time
+             * Format: time
+             */
+            start_time: string;
+            /**
+             * End Time
+             * Format: time
+             */
+            end_time: string;
+            /** Room */
+            room: string | null;
+            /** Code */
+            code: string;
+            /** Section */
+            section: string;
+            /** Title */
+            title: string;
+        };
         /** TokenPair */
         TokenPair: {
             /** Access Token */
@@ -1692,6 +1906,13 @@ export interface components {
             /** Refresh Token */
             refresh_token: string;
             profile?: components["schemas"]["Profile"] | null;
+            /**
+             * Role
+             * @default student
+             */
+            role: string;
+            /** Tenant Slug */
+            tenant_slug?: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -1733,6 +1954,28 @@ export interface components {
              * Format: uuid
              */
             course_offering_id: string;
+        };
+        /** Weekly */
+        Weekly: {
+            /**
+             * Offering Id
+             * Format: uuid
+             */
+            offering_id: string;
+            /**
+             * Start Time
+             * Format: time
+             */
+            start_time: string;
+            /**
+             * End Time
+             * Format: time
+             */
+            end_time: string;
+            /** Room */
+            room: string | null;
+            /** Weekday */
+            weekday: number;
         };
     };
     responses: never;
@@ -2377,6 +2620,305 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    faculty_profile_api_v1_faculty_me_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FacultyProfileResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    faculty_dashboard_api_v1_faculty_dashboard_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FacultyDashboard"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    assigned_courses_api_v1_faculty_courses_get: {
+        parameters: {
+            query?: {
+                term_id?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Offering"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    faculty_course_api_v1_faculty_courses__offering_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                offering_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Detail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    enrolled_students_api_v1_faculty_courses__offering_id__students_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                offering_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Roster"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

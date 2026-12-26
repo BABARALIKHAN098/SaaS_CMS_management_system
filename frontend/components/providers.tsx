@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { usePathname, useRouter } from "next/navigation";
 import type { PublicTenantBranding } from "../lib/api/generated";
 import {
+  facultyProfile, getRefreshedIdentity,
   getPublicBranding,
   getProfile,
   getTheme,
@@ -20,6 +21,8 @@ type AuthStatus = "signed-out" | "loading" | "signed-in";
 type AuthContextValue = {
   status: AuthStatus;
   sessionExpired: boolean;
+  faculty: boolean;
+  displayName?: string;
   profile: MeProfile | null;
   signIn: (username: string, password: string, returnTo?: string | null) => Promise<void>;
   signOut: () => Promise<void>;
@@ -39,6 +42,21 @@ export function useTheme() {
   return useContext(ThemeContext);
 }
 
+async function loadAccount(role: string | undefined, slug: string) {
+  if (role === "faculty") {
+    const [theme, staff] = await Promise.all([getPublicBranding(slug), facultyProfile()]);
+    return { theme, profile: null, staff };
+  }
+  const [theme, profile] = await Promise.all([getTheme(), getProfile()]);
+  return { theme, profile, staff: null };
+}
+
+function destination(candidate: string | null | undefined, faculty: boolean) {
+  const safe = sanitizeReturnTo(candidate, window.location.origin);
+  if (faculty) return safe.startsWith("/faculty/") ? safe : "/faculty/dashboard";
+  return safe.startsWith("/faculty/") ? "/dashboard" : safe;
+}
+
 export function AppProviders({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -46,6 +64,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [sessionExpired, setSessionExpired] = useState(false);
   const [signedOutNotice, setSignedOutNotice] = useState(false);
+  const [staff, setStaff] = useState<Awaited<ReturnType<typeof facultyProfile>> | null>(null);
+  const faculty = !!staff;
   const [profile, setProfile] = useState<MeProfile | null>(null);
   const [theme, setTheme] = useState<PublicTenantBranding>({
     name: "Student Portal",
@@ -74,13 +94,19 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
+    let authenticated = false;
     getPublicBranding(slug).then((branding) => {
-      if (active) setTheme(branding);
+      if (active && !authenticated) setTheme(branding);
     }).catch(() => undefined);
     silentRefresh()
-      .then(async () => Promise.all([getTheme(), getProfile()]))
-      .then(([signedInTheme, currentProfile]) => {
+      .then(() => {
+        const identity = getRefreshedIdentity();
+        return loadAccount(identity.role, identity.tenant_slug ?? slug);
+      })
+      .then(({theme: signedInTheme, profile: currentProfile, staff}) => {
         if (!active) return;
+        authenticated = true;
+        setStaff(staff);
         setTheme(signedInTheme);
         setProfile(currentProfile);
         setStatus("signed-in");
@@ -101,20 +127,23 @@ export function AppProviders({ children }: { children: ReactNode }) {
     }
     if (status === "signed-in" && pathname === "/login") {
       const returnTo = new URLSearchParams(window.location.search).get("returnTo");
-      router.replace(sanitizeReturnTo(returnTo, window.location.origin));
+      router.replace(destination(returnTo, faculty));
+    } else if (status === "signed-in" && faculty !== pathname.startsWith("/faculty/")) {
+      router.replace(faculty ? "/faculty/dashboard" : "/dashboard");
     }
-  }, [pathname, router, status]);
+  }, [pathname, router, status, faculty]);
 
   const signIn = useCallback(async (username: string, password: string, returnTo?: string | null) => {
     setSignedOutNotice(false);
     setStatus("loading");
-    await login(slug, username, password);
-    const [signedInTheme, currentProfile] = await Promise.all([getTheme(), getProfile()]);
+    const identity = await login(slug, username, password);
+    const {theme: signedInTheme, profile: currentProfile, staff} = await loadAccount(identity.role, slug);
+    setStaff(staff);
     setTheme(signedInTheme);
     setProfile(currentProfile);
     setSessionExpired(false);
     setStatus("signed-in");
-    router.replace(sanitizeReturnTo(returnTo, window.location.origin));
+    router.replace(destination(returnTo, !!staff));
   }, [router, slug]);
 
   const signOut = useCallback(async () => {
@@ -122,14 +151,15 @@ export function AppProviders({ children }: { children: ReactNode }) {
     setSignedOutNotice(true);
     setStatus("signed-out");
     setProfile(null);
+    setStaff(null);
     setSessionExpired(false);
     router.replace("/login");
   }, [router]);
 
   return (
-    <AuthContext.Provider value={{ status, sessionExpired, profile, signIn, signOut, clearSessionExpired: () => setSessionExpired(false) }}>
+    <AuthContext.Provider value={{ status, sessionExpired, profile, faculty, displayName: staff?.full_name ?? profile?.full_name, signIn, signOut, clearSessionExpired: () => setSessionExpired(false) }}>
       <ThemeContext.Provider value={theme}>
-        {children}
+        {status === "signed-in" && pathname !== "/login" && faculty !== pathname.startsWith("/faculty/") ? null : children}
         <div role="status" className={signedOutNotice ? "portal-toast" : "sr-only"}>
           {signedOutNotice && <>Signed out <button type="button" onClick={() => setSignedOutNotice(false)} aria-label="Dismiss sign-out message">×</button></>}
         </div>

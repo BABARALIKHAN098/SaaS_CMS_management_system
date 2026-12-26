@@ -26,6 +26,7 @@ from app.core.security import (
     hash_refresh_token,
     verify_password,
 )
+from app.faculty.repository import FacultyRepository
 from app.tenants.models import Tenant
 
 router = APIRouter()
@@ -81,8 +82,16 @@ def _audit(
     )
 
 
+def _profile(db: Session, user: User):
+    if user.role == "faculty":
+        return FacultyRepository(db, user.tenant_id).active_profile(user.id)
+    return db.scalar(
+        select(Student).where(Student.user_id == user.id, Student.tenant_id == user.tenant_id)
+    )
+
+
 def _issue_tokens(db: Session, user: User, tenant: Tenant) -> tuple[str, str]:
-    student = db.scalar(
+    student = None if user.role == "faculty" else db.scalar(
         select(Student).where(Student.user_id == user.id, Student.tenant_id == tenant.id)
     )
     access_token = create_access_token(
@@ -159,11 +168,9 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     user.locked_until = None
     user.last_login_at = datetime.now(UTC)
 
-    student = db.scalar(
-        select(Student).where(Student.user_id == user.id, Student.tenant_id == tenant.id)
-    )
-    if student is None:
-        db.commit()
+    profile = _profile(db, user)
+    if profile is None:
+        db.rollback()
         raise _generic_login_error()
 
     access_token, refresh_token = _issue_tokens(db, user, tenant)
@@ -173,9 +180,11 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     return TokenPair(
         access_token=access_token,
         refresh_token=refresh_token,
+        role=user.role, tenant_slug=tenant.slug,
         profile={
-            "full_name": student.full_name,
-            "registration_number": student.registration_number,
+            "role": user.role,
+            "full_name": profile.full_name,
+            "registration_number": getattr(profile, "registration_number", None),
             "tenant_name": tenant.name,
         },
     )
@@ -207,11 +216,14 @@ def refresh(payload: RefreshRequest, request: Request, db: Session = Depends(get
     if user is None or tenant is None or not user.is_active or tenant.status != "active":
         raise _generic_login_error()
 
+    if _profile(db, user) is None:
+        raise _generic_login_error()
     stored.revoked_at = datetime.now(UTC)
     access_token, refresh_token = _issue_tokens(db, user, tenant)
     _audit(db, tenant.id, user.id, "refresh_success", request)
     db.commit()
-    return TokenPair(access_token=access_token, refresh_token=refresh_token)
+    return TokenPair(access_token=access_token, refresh_token=refresh_token,
+                     role=user.role, tenant_slug=tenant.slug)
 
 
 @router.post("/auth/logout")

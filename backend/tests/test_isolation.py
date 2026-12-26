@@ -12,7 +12,7 @@ from app.auth.models import RefreshToken
 from app.core.repository import BaseRepository
 from app.core.security import create_access_token, hash_refresh_token
 
-PROTECTED_ROUTES = (
+STUDENT_ROUTES = (
     "/api/v1/me",
     "/api/v1/me/enrollments",
     "/api/v1/me/enrollments/{id}",
@@ -51,6 +51,50 @@ PROTECTED_ROUTES = (
     "/api/v1/me/assignments/{assignment_id}/brief",
     "/api/v1/me/assignments/{assignment_id}/submission",
 )
+
+
+PROTECTED_ROUTES = dict.fromkeys(STUDENT_ROUTES, "student")
+PROTECTED_ROUTES.update(
+    dict.fromkeys(
+        (
+            "/api/v1/faculty/me",
+            "/api/v1/faculty/dashboard",
+            "/api/v1/faculty/courses",
+            "/api/v1/faculty/courses/{offering_id}",
+            "/api/v1/faculty/courses/{offering_id}/students",
+        ),
+        "faculty",
+    )
+)
+
+
+def test_faculty_access(db_session):
+    import re
+
+    from test_faculty import faculty_fixture
+
+    from app.faculty.repository import FacultyRepository
+    from app.main import app
+
+    d = faculty_fixture(db_session)
+    client = d["client"]
+    token = login(client, username="one").json()["access_token"]
+    auth = auth_headers(token)
+    roles = {re.sub(r"\{[^}]+\}", "{}", path): role for path, role in PROTECTED_ROUTES.items()}
+    for path, methods in app.openapi()["paths"].items():
+        allowed = roles.get(re.sub(r"\{[^}]+\}", "{}", path))
+        if allowed:
+            wrong = auth if allowed == "student" else auth_headers(d["token_a"])
+            url = re.sub(r"\{[^}]+\}", str(uuid4()), path)
+            for method in methods:
+                assert client.request(method, url, headers=wrong).status_code == 403, path
+    for key in [("B", 1), ("A", 2)]:
+        url = "/api/v1/faculty/courses/" + str(d["offerings"][key].id)
+        for suffix in ("", "/students"):
+            assert client.get(url + suffix, headers=auth).status_code == 404
+    # Exercise tenant scoping independently of globally unique instructor IDs.
+    repo = FacultyRepository(db_session, d["tenant_b"].id)
+    assert not repo.courses(d["one"].id)
 
 
 def test_tenant_repository_rejects_real_cross_tenant_and_cross_student_ids(db_session):
@@ -95,7 +139,9 @@ def test_reusable_protected_route_suite_prevents_cross_tenant_and_cross_student(
     )
     db_session.add_all((assignment_a, assignment_b))
     db_session.commit()
-    for route in PROTECTED_ROUTES:
+    for route, role in PROTECTED_ROUTES.items():
+        if role != "student":
+            continue
         if route == "/api/v1/me/assignments":
             response_a = client.get(route, headers=auth_headers(token_a))
             response_a2 = client.get(route, headers=auth_headers(token_a2))

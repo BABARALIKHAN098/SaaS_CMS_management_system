@@ -11,6 +11,7 @@ from app.auth.models import User
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import CurrentContext, verify_access_token
+from app.faculty.repository import FacultyRepository
 from app.tenants.models import Tenant
 
 
@@ -47,7 +48,12 @@ def get_current_context(
     if claimed_role != user.role:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
 
-    student = db.scalar(
+    faculty = None
+    if user.role == "faculty":
+        faculty = FacultyRepository(db, tenant_id).active_profile(user.id)
+        if faculty is None:
+            raise HTTPException(status_code=401, detail="Unauthorized")
+    student = None if faculty else db.scalar(
         select(Student).where(Student.user_id == user.id, Student.tenant_id == tenant_id)
     )
     request.state.tenant_id = tenant_id
@@ -56,6 +62,7 @@ def get_current_context(
         user_id=user.id,
         tenant_id=tenant_id,
         role=user.role,
+        faculty_id=faculty.id if faculty else None,
         student_id=student.id if student is not None else None,
     )
 

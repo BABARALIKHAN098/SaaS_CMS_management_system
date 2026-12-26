@@ -15,6 +15,7 @@ from app.auth.router import router as auth_router
 from app.core.config import settings
 from app.course_resources.router import router as course_resources_router
 from app.events.router import router as events_router
+from app.faculty.router import router as faculty_router
 from app.fees.router import router as fees_router
 from app.grades.router import router as grades_router
 from app.services.router import router as services_router
@@ -37,6 +38,7 @@ app.include_router(student_features_router, prefix="/api/v1")
 app.include_router(course_resources_router, prefix="/api/v1")
 app.include_router(services_router, prefix="/api/v1")
 app.include_router(events_router, prefix="/api/v1")
+app.include_router(faculty_router, prefix="/api/v1")
 app.include_router(fees_router, prefix="/api/v1")
 app.include_router(grades_router, prefix="/api/v1")
 app.include_router(api_router, prefix="/api/v1")
@@ -66,7 +68,7 @@ async def request_security(request: Request, call_next):
     if settings.app_environment == "production":
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     route = getattr(request.scope.get("route"), "path", None)
-    if request.url.path.startswith(("/api/v1/me", "/api/v1/auth/")):
+    if request.url.path.startswith(("/api/v1/me", "/api/v1/faculty/", "/api/v1/auth/")):
         response.headers.setdefault("Cache-Control", "no-store")
     logger.info(
         "request request_id=%s method=%s route=%s status=%d",

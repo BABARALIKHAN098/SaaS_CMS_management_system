@@ -21,7 +21,7 @@ class User(UUIDPrimaryKey, Timestamped, Base):
     __table_args__ = (
         UniqueConstraint("tenant_id", "username", name="uq_users_tenant_username"),
         UniqueConstraint("tenant_id", "id", name="uq_users_tenant_id_id"),
-        CheckConstraint("role IN ('student')", name="ck_users_role"),
+        CheckConstraint("role IN ('student','faculty')", name="ck_users_role"),
     )
 
     tenant_id: Mapped[UUID] = mapped_column(

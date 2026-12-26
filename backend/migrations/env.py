@@ -11,6 +11,7 @@ from app.core.database import Base
 for module_name in (
     "app.tenants.models",
     "app.auth.models",
+    "app.faculty.models",
     "app.academics.models",
     "app.attendance.models",
     "app.assignments.models",

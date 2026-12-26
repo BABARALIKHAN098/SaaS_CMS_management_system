@@ -57,7 +57,7 @@
   .module-page .course-resources .panel { padding: 0; }
   .course-resources .panel h2 { margin: 0; }
   .course-resources a { display: flex; justify-content: space-between; padding: 20px; }
-  .course-resources a::after { content: "\203a"; }
+  .course-resources a::after { content: ""; align-self: center; width: 7px; height: 7px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
   .module-page :is(.list-toolbar,.date-filters) { padding: 14px; flex-wrap: wrap; gap: 10px; font-size: 14px; }
   .module-page .panel .list-toolbar { box-shadow: none; background: var(--surface-raised); }
   .module-page label { font-size: 14px; font-weight: 600; }

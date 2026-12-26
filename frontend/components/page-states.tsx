@@ -22,8 +22,8 @@ export function SessionExpiredState() {
   return <section className="panel empty-state" role="status"><PortalIcon name="empty" className="empty-state-mark" /><h1>Your session expired</h1><p>Sign in again to continue.</p><Link href="/login">Sign in</Link></section>;
 }
 
-export function NotFoundState() {
-  return <section className="panel not-found" role="status"><PortalIcon name="empty" className="empty-state-mark" /><h1>We could not find that page</h1><p>This item may have been removed or is not available to your account.</p><Link href="/courses">Back to courses</Link></section>;
+export function NotFoundState({ href = "/courses" }: { href?: string } = {}) {
+  return <section className="panel not-found" role="status"><PortalIcon name="empty" className="empty-state-mark" /><h1>We could not find that page</h1><p>This item may have been removed or is not available to your account.</p><Link href={href}>Back to courses</Link></section>;
 }
 
 export function BackLink({ href, children = "Back" }: { href: string; children?: ReactNode }) {

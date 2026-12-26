@@ -171,3 +171,13 @@ Copy this block for each new spec.
 - PostgreSQL backup restore, production browser smoke, dependency scans, full regression, and isolation mutation proofs are included in release CI.
 - The local npm audit reported zero known vulnerabilities. The deployment notes record the process-local login limiter and provider-neutral release requirements.
 - Production startup rejects placeholder or short signing secrets. Logs redact request identifiers other than the generated correlation ID. The demo seed now preserves other tenants and their records.
+
+### Spec 10 Faculty Portal Foundation
+
+- Branch `spec-10-faculty-foundation`. See the [discovery assumptions](discovery/faculty-foundation.md).
+- Shared login, faculty profile, dashboard, current offerings, weekly timetable and minimal enrolled roster. The student portal retains its existing instructor name and routes. Attendance and all faculty writes are deferred.
+- The tenant mutation returned a foreign offering from the repository. The instructor mutation returned HTTP 200 for another instructor's detail instead of 404. Both failed the isolation test. Both guards were restored and the suite passed.
+- Local seeded PostgreSQL 16, one warm TestClient request per route including three authentication reads. Profile took 45.0 ms with 4 queries, dashboard 98.0 ms with 7, courses 57.1 ms with 4, detail 61.8 ms with 5 and roster 71.6 ms with 5. EXPLAIN showed bounded results and existing profile and class indexes. No additional performance index was justified on this dataset.
+- The migration passes an empty upgrade, downgrade and re-upgrade and PostgreSQL constraint checks. The seed is repeatable. Backup verification includes both new tables.
+
+- Local regression checks passed with 106 backend tests and 9 additional PostgreSQL tests, 42 frontend tests, lint and TypeScript. Three Playwright journeys passed using the CI login limit. Axe found zero violations across dashboard, courses, detail and roster at five widths in light and dark modes.

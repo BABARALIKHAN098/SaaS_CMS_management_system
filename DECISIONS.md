@@ -129,3 +129,17 @@
 ## Sign-in campus backdrop
 
 - Generated the fictional campus photograph with the built-in ImageGen tool and encoded it as `frontend/public/campus-sign-in.webp`. The default backdrop is shared across tenants. A tenant's configured sign-in image takes precedence.
+
+## Spec 10 faculty foundation
+
+The assignment table controls authorization. Keep instructor_name synchronized with the primary instructor during seeding for student compatibility until it can be derived. Use the assumptions in docs/discovery/faculty-foundation.md. Faculty phone is optional. Downgrade requires removing faculty accounts first to restore the student-only check.
+
+- Each tenant has eight current offerings. Three instructors have three assignments each, including a shared section. One additional assignment covers the past term. Unassigned and unowned term filters return empty lists.
+- The verified user and tenant determine the current faculty profile on every request. Login and refresh return role metadata so the browser can restore the right portal. Faculty reuse public tenant branding and device-local appearance preferences. Student notices, modules and account preference requests remain student-only.
+- Faculty course detail uses Overview and Students controls. The roster defaults to 20 rows, accepts up to 100 and caps page numbers at one million. Historical term filtering is available through the API.
+- SQLite test databases are discarded after use. A separate test runs upgrade, downgrade and upgrade on an empty schema before inserting constraint fixtures. The PostgreSQL run uses a temporary schema in a rolled-back transaction.
+- The development content security policy accepts the configured API origin to support isolated local testing. Production policy is unchanged.
+
+- The branch dependency audit flagged pypdf 6.21.4 (CVE-2026-150312). Raise the floor to the audit's fix version 7.2.0 and allow compatible 7.x releases. Check PDF handling and demo generation with 7.4.2.
+
+- The release browser suite exposed shared screen regressions. Keep the campus photograph and apply the active color scheme to the login panel, provide 44 px mobile top-bar targets, and draw resource arrows with borders to preserve exact accessible link names.

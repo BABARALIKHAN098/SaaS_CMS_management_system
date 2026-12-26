@@ -4,8 +4,7 @@ button, input { font: inherit; }
 button, a { cursor: pointer; }
 
 .login-page {
-  color-scheme: light;
-  color: #202831;
+  color: light-dark(#202831, #f1f5f9);
   min-block-size: 100svh;
   display: grid;
   place-items: center;
@@ -16,7 +15,7 @@ button, a { cursor: pointer; }
   inline-size: min(344px, 100%);
   min-inline-size: 0;
   padding: 5px 24px 20px;
-  background: rgb(255 255 255 / 76%);
+  background: light-dark(rgb(255 255 255 / 76%), rgb(23 34 51 / 94%));
   backdrop-filter: blur(4px);
   border-radius: 5px;
   box-shadow: 0 2px 12px rgb(0 0 0 / 22%);
@@ -32,7 +31,7 @@ button, a { cursor: pointer; }
 }
 .login-brand .brand-mark { border-radius: 50%; background: #463f36; color: white; }
 .login-heading { text-align: center; margin-bottom: 30px; }
-.login-heading h1 { margin: 13px 0 0; font-size: 18px; font-weight: 600; color: #405263; }
+.login-heading h1 { margin: 13px 0 0; font-size: 18px; font-weight: 600; color: light-dark(#405263, #e2e8f0); }
 .login-symbol {
   display: grid;
   place-items: center;
@@ -77,8 +76,8 @@ button, a { cursor: pointer; }
   color: #374e65;
   font-size: 12px;
 }
-.login-footer { margin-top: 5px; color: #8c1010; font-size: 11px; overflow-wrap: anywhere; }
-.login-panel .form-error { color: #8c1010; }
+.login-footer { margin-top: 5px; color: light-dark(#8c1010, #fecaca); font-size: 11px; overflow-wrap: anywhere; }
+.login-panel .form-error { color: light-dark(#8c1010, #fecaca); }
 .remember { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; }
 .remember input { margin: 0; accent-color: #506070; }
 .sign-in { height: 36px; border: 0; border-radius: 2px; background: #506070; color: white; font-weight: bold; text-transform: capitalize; }
@@ -529,6 +528,7 @@ input, select, textarea { color: var(--text); accent-color: var(--brand-text); }
 
 @media (max-width: 640px) {
   .portal-shell .topbar { gap: 2px; padding: 0 3px; flex-wrap: wrap; }
+  .portal-shell .topbar button { min-inline-size: 44px; min-block-size: 44px; }
   .topbar > button { min-block-size: 44px; padding-inline: 5px; }
   .topbar .brand { flex: 1; font-size: 12px; overflow-wrap: anywhere; }
   .topbar .brand b { display: none; }
