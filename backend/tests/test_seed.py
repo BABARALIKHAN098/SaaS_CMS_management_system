@@ -12,7 +12,7 @@ from app.academics.models import (
     Term,
 )
 from app.assignments.models import Assignment, Submission
-from app.attendance.models import AttendanceRecord
+from app.attendance.models import AttendanceAudit, AttendanceRecord, AttendanceSession
 from app.auth.models import User
 from app.course_resources.models import CourseMaterial, CourseSyllabus, OnlineSession
 from app.events.models import Announcement, CampusEvent, Notification
@@ -44,6 +44,8 @@ def row_counts(session, tenant_id):
         Assignment,
         Submission,
         AttendanceRecord,
+        AttendanceSession,
+        AttendanceAudit,
         LedgerEntry,
         CampusEvent,
         Announcement,
@@ -101,7 +103,9 @@ def test_seed_rebuilds_expected_rows_for_both_tenants(db_session):
         "enrollments": 65,
         "attendance_records": 1100,
         "class_sessions": 19,
-        "makeup_classes": 4,
+        "makeup_classes": 8,
+        "attendance_sessions": 12,
+        "attendance_audit_log": 83,
         "exams": 14,
         "assignments": 4,
         "submissions": 2,
