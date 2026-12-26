@@ -198,3 +198,9 @@ Service endpoints include `GET /api/v1/health`, `GET /api/v1/health/ready`, and 
 See [production deployment, backups, and recovery](docs/DEPLOYMENT.md) for the deployment configuration and a restore rehearsal. The database backup contains all stored PDFs.
 
 The demo omits staff administration, fee payments, event registration, email and SMS, transcripts, PLO and QEC workflows, and student profile edits.
+
+## Faculty demo
+
+Run the usual migration and seed commands above. On either demo tenant (demo-a or demo-b), sign in as `faculty01`, `faculty02`, `faculty03`, or `faculty04` with the throwaway password configured in `DEMO_PASSWORD`. The first three accounts teach three current sections each. The third assists on the first account's first section. The fourth has no assignments. Visit `/faculty/dashboard` and `/faculty/courses` to explore the read-only portal.
+
+OpenAPI documents the five faculty GET operations under `/api/v1/faculty` at `/docs`. Use `term_id` for a previously assigned term and `page` and `page_size` on a roster.

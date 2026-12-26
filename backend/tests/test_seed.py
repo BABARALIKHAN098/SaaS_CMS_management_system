@@ -16,6 +16,7 @@ from app.attendance.models import AttendanceRecord
 from app.auth.models import User
 from app.course_resources.models import CourseMaterial, CourseSyllabus, OnlineSession
 from app.events.models import Announcement, CampusEvent, Notification
+from app.faculty.models import FacultyProfile, Instructor
 from app.fees.models import LedgerEntry
 from app.grades.models import Assessment, AssessmentResult, CourseResult, GradeScale
 from app.grades.repository import GradeRepository
@@ -34,6 +35,8 @@ def row_counts(session, tenant_id):
         CourseOffering,
         Student,
         User,
+        FacultyProfile,
+        Instructor,
         Enrollment,
         ClassSession,
         MakeupClass,
@@ -92,7 +95,9 @@ def test_seed_rebuilds_expected_rows_for_both_tenants(db_session):
         "courses": 8,
         "course_offerings": 9,
         "students": 10,
-        "users": 10,
+        "users": 14,
+        "faculty_profiles": 4,
+        "course_offering_instructors": 10,
         "enrollments": 65,
         "attendance_records": 1100,
         "class_sessions": 19,
