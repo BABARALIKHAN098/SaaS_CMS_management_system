@@ -56,7 +56,13 @@ def _item(row, now: datetime) -> AssignmentItem:
         title=assignment.title,
         description=assignment.description,
         assignment_type=assignment.assignment_type,
-        total_marks=assignment.total_marks,
+        total_marks=int(assignment.total_marks)
+        if assignment.total_marks % 1 == 0
+        else assignment.total_marks,
+        marks_obtained=submission.marks_obtained
+        if submission and submission.grade_published
+        else None,
+        feedback=submission.feedback if submission and submission.grade_published else None,
         starts_at=starts_at,
         deadline_at=deadline,
         timezone=timezone,
@@ -156,9 +162,10 @@ def download_brief(
     assignment_id: UUID,
     context: STUDENT_CONTEXT,
     db: DB_SESSION,
+    clock: BACKEND_CLOCK,
 ) -> Response:
     assignment = AssignmentRepository(db, context.tenant_id).get_for_student(
-        context.student_id, assignment_id
+        context.student_id, assignment_id, _utc(clock())
     )
     if assignment is None or assignment.brief_content is None:
         raise HTTPException(status_code=404, detail="not_found")
