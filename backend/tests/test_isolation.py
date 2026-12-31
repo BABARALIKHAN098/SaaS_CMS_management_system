@@ -410,3 +410,121 @@ def test_refresh_rejects_expired_suspended_and_inactive(db_session):
         client.post("/api/v1/auth/refresh", json={"refresh_token": refresh_token}).status_code
         == 401
     )
+
+
+GRADING_ROUTES = {
+    "assignments": "get",
+    "courses/{offering_id}/assignments": "post",
+    "assignments/{id}": "get patch delete",
+    "assignments/{id}/publish": "post",
+    "assignments/{id}/close": "post",
+    "assignments/{id}/brief": "get put delete",
+    "assignments/{id}/submissions": "get",
+    "assignments/{id}/submissions/{submission_id}/file": "get",
+    "assignments/{id}/submissions/{submission_id}/grade": "put",
+    "assignments/{id}/grades": "put",
+    "assignments/{id}/grades/publish": "post",
+    "assignments/{id}/grades/unpublish": "post",
+    "courses/{offering_id}/assessments": "get post",
+    "assessments/{id}": "delete",
+    "assessments/{id}/marks": "get put",
+    "assessments/{id}/preview": "get",
+    "assessments/{id}/publish": "post",
+    "assessments/{id}/unpublish": "post",
+}
+PREFIX = "/api/v1/faculty/"
+PROTECTED_ROUTES.update({PREFIX + route: "faculty" for route in GRADING_ROUTES})
+
+
+def test_grading_isolation(db_session):
+    from test_faculty import faculty_fixture
+
+    from app.assignments.models import Submission
+    from app.grades.models import Assessment
+    from app.main import app
+
+    d = faculty_fixture(db_session)
+    client = d["client"]
+    auth = auth_headers(login(client, username="one").json()["access_token"])
+    paths = app.openapi()["paths"]
+    from app.core.repository import BaseRepository
+    from app.faculty.grading_repository import GradingRepository
+
+    repo = GradingRepository.__new__(GradingRepository)
+    BaseRepository.__init__(repo, db_session, d["tenant_a"].id, Assignment)
+    foreign = []
+    for key in ("a1-threshold", "b1-owned", "a1-enrolled"):
+        e = d["enrollments"][key]
+        common = dict(tenant_id=e.tenant_id, course_offering_id=e.course_offering_id)
+        now = datetime.now(UTC)
+        a = Assignment(
+            **common,
+            title="Private",
+            total_marks=20,
+            availability="Open",
+            starts_at=now - timedelta(days=2),
+            deadline_at=now - timedelta(days=1),
+        )
+        exam = Assessment(**common, name="Test", category="Exam", total_marks=20, weight=10)
+        db_session.add_all([a, exam])
+        db_session.flush()
+        sub = Submission(
+            **common,
+            enrollment_id=e.id,
+            assignment_id=a.id,
+            file_content=b"x",
+            file_name="x.pdf",
+            file_size=1,
+        )
+        db_session.add(sub)
+        db_session.commit()
+        if key == "a1-enrolled":
+            assert client.get(f"{PREFIX}assignments/{a.id}", headers=auth).status_code == 200
+            for sid, eid in foreign:
+                url = f"{PREFIX}assignments/{a.id}/submissions/{sid}"
+                assert client.get(url + "/file", headers=auth).status_code == 404
+                assert (
+                    client.put(url + "/grade", headers=auth, json={"marks": 1}).status_code == 404
+                )
+                response = client.put(
+                    f"{PREFIX}assessments/{exam.id}/marks",
+                    headers=auth,
+                    json={"rows": [{"enrollment_id": eid, "marks": 1}]},
+                )
+                assert response.status_code == 404
+            continue
+        if key == "b1-owned":
+            assert db_session.scalar(repo.scoped(Assignment).where(Assignment.id == a.id)) is None
+        foreign.append((sub.id, str(e.id)))
+        for route, methods in GRADING_ROUTES.items():
+            if route == "assignments":
+                continue
+            path = PREFIX + route
+            url = path.format(
+                offering_id=e.course_offering_id,
+                submission_id=sub.id,
+                id=exam.id if route.startswith("assessments") else a.id,
+            )
+            for method in methods.split():
+                assert method in paths[path]
+                payload = {"marks": 1} if route.endswith("/grade") else {}
+                if route.endswith("/grades"):
+                    payload = {"rows": [{"submission_id": str(sub.id), "marks": 1}]}
+                if route.endswith("/marks"):
+                    payload = {"rows": [{"enrollment_id": str(e.id), "marks": 1}]}
+                if route.startswith("courses"):
+                    payload = (
+                        {"name": "Test", "category": "Exam", "total_marks": 10, "weight": 1}
+                        if route.endswith("assessments")
+                        else {
+                            "title": "Test",
+                            "assignment_type": "quiz",
+                            "total_marks": 10,
+                            "starts_at": now.isoformat(),
+                            "deadline_at": (now + timedelta(days=1)).isoformat(),
+                        }
+                    )
+                kwargs = {"json": payload} if method in ("post", "put", "patch") else {}
+                if method == "put" and route.endswith("/brief"):
+                    kwargs = {"files": {"file": ("test.pdf", b"x")}}
+                assert client.request(method, url, headers=auth, **kwargs).status_code == 404, path
