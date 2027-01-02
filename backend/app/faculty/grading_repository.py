@@ -3,9 +3,9 @@ from uuid import uuid4
 
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy import func, select, text
-from sqlalchemy.orm import Session, defer
+from sqlalchemy.orm import Session, aliased, defer
 
-from app.academics.models import Course, CourseOffering, Enrollment, Student
+from app.academics.models import Course, CourseOffering, Enrollment, Student, Term
 from app.assignments.clock import Clock, get_clock
 from app.assignments.models import Assignment, GradingAudit, Submission
 from app.core.database import get_db
@@ -238,6 +238,43 @@ class GradingRepository(FacultyRepository):
         )
         return total, self.session.execute(q.offset((page - 1) * size).limit(size)).all()
 
+    def semester_numbers(self, roster):
+        """Use a student's same-term snapshot, falling back to the last prior result."""
+        current = aliased(Enrollment)
+        offering = aliased(CourseOffering)
+        term = aliased(Term)
+        q = (
+            select(current.id, CourseResult.semester_number, Term.id == term.id)
+            .select_from(current)
+            .join(offering, offering.id == current.course_offering_id)
+            .join(term, term.id == offering.term_id)
+            .join(Enrollment, Enrollment.student_id == current.student_id)
+            .join(CourseOffering, CourseOffering.id == Enrollment.course_offering_id)
+            .join(Term, Term.id == CourseOffering.term_id)
+            .join(CourseResult, CourseResult.enrollment_id == Enrollment.id)
+            .where(
+                current.id.in_(roster),
+                *[
+                    m.tenant_id == self.tenant_id
+                    for m in (
+                        current,
+                        offering,
+                        term,
+                        Enrollment,
+                        CourseOffering,
+                        Term,
+                        CourseResult,
+                    )
+                ],
+                (Term.id == term.id) | (Term.start_date < term.start_date),
+            )
+            .order_by(Term.start_date.desc(), CourseResult.semester_number.desc())
+        )
+        numbers = {}
+        for eid, number, same_term in self.session.execute(q):
+            numbers.setdefault(eid, number if same_term else number + 1)
+        return numbers
+
     def preview(self, oid, save=False):
         from app.grades.calculations import calculate_course
 
@@ -260,6 +297,11 @@ class GradingRepository(FacultyRepository):
             )
         }
         visible = bool(exams) and all(e.published for e in exams)
+        numbers = (
+            self.semester_numbers(roster)
+            if save and visible and sum(e.weight for e in exams) == 100
+            else {}
+        )
         items = []
         for eid, student in roster.items():
             result = calculate_course(exams, {e.id: marks.get((eid, e.id)) for e in exams}, scale)
@@ -269,7 +311,9 @@ class GradingRepository(FacultyRepository):
                 if result and visible:
                     if not row:
                         row = CourseResult(
-                            tenant_id=self.tenant_id, enrollment_id=eid, semester_number=1
+                            tenant_id=self.tenant_id,
+                            enrollment_id=eid,
+                            semester_number=numbers.get(eid, 1),
                         )
                         self.session.add(row)
                     for field, value in result.items():

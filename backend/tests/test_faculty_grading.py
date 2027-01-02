@@ -118,7 +118,7 @@ def test_exam_journey(portal, db_session):
     call("POST", path + "/publish", 409)
     call("PUT", path + "/marks", json={"rows": [dict(enrollment_id=other, absent=True)]})
     preview = call("GET", path + "/preview")["items"]
-    assert {r["enrollment_id"]: r["total"] for r in preview} == {eid: 80, other: 0}
+    assert {r["enrollment_id"]: r["total"] for r in preview} == {eid: "80.00", other: "0.00"}
     call("POST", path + "/publish")
     student = "/api/v1/me/grades/" + eid
     assert d["client"].get(student, headers=headers(d["token_a"])).json()["total"] == "80.00"
@@ -165,6 +165,7 @@ def test_linked_release_and_assistant(portal, db_session):
     student = "/api/v1/me/" + path
     assert client.get(student, headers=auth).status_code == 404
     freeze_clock(d, now + timedelta(hours=1))
+    assert not any(r["can_mark_absent"] for r in call("GET", grid + "/marks")["items"])
     assert client.post(
         student + "/submission", headers=auth, files={"file": ("x.pdf", pdf_bytes())}
     ).is_success
@@ -182,6 +183,10 @@ def test_linked_release_and_assistant(portal, db_session):
     roster = call("GET", path + "/submissions")["items"]
     sid = next(r["submission_id"] for r in roster if r["submission_id"])
     missing = next(r["enrollment_id"] for r in roster if not r["submission_id"])
+    eligible = [
+        r["enrollment_id"] for r in call("GET", grid + "/marks")["items"] if r["can_mark_absent"]
+    ]
+    assert eligible == [missing]
     payload = {"rows": [dict(submission_id=sid, marks="12.75", feedback="Private note")]}
     assert client.put(
         "/api/v1/faculty/" + path + "/grades", headers=assistant, json=payload

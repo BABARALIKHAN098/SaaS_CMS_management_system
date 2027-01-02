@@ -1,15 +1,24 @@
-from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, UploadFile
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from app.assignments.models import Assignment, Submission
 from app.assignments.pdf import InvalidPDF, validate_pdf
 from app.core.files import pdf_attachment
 from app.core.schemas import ErrorResponse
+from app.faculty import grading_schemas as schema
 from app.faculty.grading_repository import GradingRepository, require, utc
+from app.faculty.grading_schemas import (
+    Changes,
+    Draft,
+    Exam,
+    Grade,
+    GradeRow,
+    Grades,
+    MarksInput,
+    Publication,
+)
 from app.grades.models import Assessment, AssessmentResult
 
 router = APIRouter(
@@ -29,56 +38,6 @@ def grading_transaction(repo: Annotated[GradingRepository, Depends()]):
 
 
 Repo = Annotated[GradingRepository, Depends(grading_transaction)]
-Mark = Annotated[Decimal, Field(ge=0, max_digits=9, decimal_places=2)]
-Title = Annotated[str, Field(min_length=1, max_length=200)]
-Kind = Literal["assignment", "quiz", "project"]
-
-
-class Input(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-
-
-class Draft(Input):
-    title: Title
-    assignment_type: Kind
-    description: str | None = None
-    starts_at: AwareDatetime
-    deadline_at: AwareDatetime
-    total_marks: Mark = Field(gt=0)
-    assessment_id: UUID | None = None
-
-
-class Changes(Input):
-    title: Title | None = None
-    assignment_type: Kind | None = None
-    description: str | None = None
-    starts_at: AwareDatetime | None = None
-    deadline_at: AwareDatetime | None = None
-    total_marks: Mark | None = None
-    assessment_id: UUID | None = None
-    version: AwareDatetime | None = None
-
-
-class Correction(Input):
-    reason: str | None = Field(None, min_length=1, max_length=500)
-
-
-class Grade(Correction):
-    marks: Mark
-    feedback: str | None = Field(None, max_length=2000)
-    version: AwareDatetime | None = None
-
-
-class GradeRow(Grade):
-    submission_id: UUID
-
-
-class Grades(Input):
-    rows: list[GradeRow] = Field(min_length=1)
-
-
-class Publication(Input):
-    allow_partial: bool = False
 
 
 def check_version(obj, version):
@@ -102,7 +61,7 @@ def detail(a, brief=None):
     )
 
 
-@router.get("/assignments")
+@router.get("/assignments", response_model=schema.WorkPage)
 def list_assignments(
     repo: Repo,
     offering_id: UUID | None = None,
@@ -153,7 +112,9 @@ def save_assignment(repo, a, action):
     return response
 
 
-@router.post("/courses/{offering_id}/assignments", status_code=201)
+@router.post(
+    "/courses/{offering_id}/assignments", status_code=201, response_model=schema.WorkDetail
+)
 def create_assignment(offering_id: UUID, data: Draft, repo: Repo):
     repo.course(offering_id)
     a = Assignment(
@@ -169,12 +130,12 @@ def create_assignment(offering_id: UUID, data: Draft, repo: Repo):
     return save_assignment(repo, a, "assignment_created")
 
 
-@router.get("/assignments/{id}")
+@router.get("/assignments/{id}", response_model=schema.WorkView)
 def read_assignment(id: UUID, repo: Repo):
     return dict(**detail(repo.target(Assignment, id)), read_only=repo.readonly)
 
 
-@router.patch("/assignments/{id}")
+@router.patch("/assignments/{id}", response_model=schema.WorkDetail)
 def edit_assignment(id: UUID, data: Changes, repo: Repo):
     a = repo.target(Assignment, id)
     check_version(a, data.version)
@@ -203,7 +164,7 @@ def edit_assignment(id: UUID, data: Changes, repo: Repo):
     return save_assignment(repo, a, "assignment_updated")
 
 
-@router.post("/assignments/{id}/publish")
+@router.post("/assignments/{id}/publish", response_model=schema.WorkDetail)
 def publish_assignment(id: UUID, repo: Repo):
     a = repo.target(Assignment, id)
     require(a.status == "draft", "assignment_locked", 409)
@@ -213,7 +174,7 @@ def publish_assignment(id: UUID, repo: Repo):
     return save_assignment(repo, a, "assignment_published")
 
 
-@router.post("/assignments/{id}/close")
+@router.post("/assignments/{id}/close", response_model=schema.WorkDetail)
 def close_assignment(id: UUID, repo: Repo):
     a = repo.target(Assignment, id)
     require(
@@ -223,7 +184,7 @@ def close_assignment(id: UUID, repo: Repo):
     return save_assignment(repo, a, "assignment_closed")
 
 
-@router.delete("/assignments/{id}")
+@router.delete("/assignments/{id}", response_model=schema.Deleted)
 def delete_assignment(id: UUID, repo: Repo):
     a = repo.target(Assignment, id)
     require(a.status == "draft" and not repo.submissions(a), "assignment_locked", 409)
@@ -240,7 +201,7 @@ def download_brief(id: UUID, repo: Repo):
     return pdf_attachment(a.brief_content, "brief.pdf")
 
 
-@router.put("/assignments/{id}/brief")
+@router.put("/assignments/{id}/brief", response_model=schema.WorkDetail)
 def upload_brief(id: UUID, file: UploadFile, repo: Repo):
     a = repo.target(Assignment, id)
     require(a.status == "draft", "assignment_locked", 409)
@@ -256,7 +217,7 @@ def upload_brief(id: UUID, file: UploadFile, repo: Repo):
     return save_assignment(repo, a, "brief_uploaded")
 
 
-@router.delete("/assignments/{id}/brief")
+@router.delete("/assignments/{id}/brief", response_model=schema.WorkDetail)
 def delete_brief(id: UUID, repo: Repo):
     a = repo.target(Assignment, id)
     require(a.status == "draft", "assignment_locked", 409)
@@ -264,7 +225,7 @@ def delete_brief(id: UUID, repo: Repo):
     return save_assignment(repo, a, "brief_removed")
 
 
-@router.get("/assignments/{id}/submissions")
+@router.get("/assignments/{id}/submissions", response_model=schema.SubmissionList)
 def submissions(id: UUID, repo: Repo):
     a = repo.target(Assignment, id)
     roster = repo.roster(a.course_offering_id)
@@ -288,7 +249,7 @@ def submissions(id: UUID, repo: Repo):
         items=items,
         assignment=detail(a),
         read_only=repo.readonly,
-        review_open=repo.clock() >= utc(a.deadline_at),
+        review_open=a.status != "draft" and repo.clock() >= utc(a.deadline_at),
     )
 
 
@@ -348,7 +309,7 @@ def save_grades(repo, a, rows):
     return {"saved": len(rows)}
 
 
-@router.put("/assignments/{id}/submissions/{submission_id}/grade")
+@router.put("/assignments/{id}/submissions/{submission_id}/grade", response_model=schema.SaveCount)
 def grade_submission(id: UUID, submission_id: UUID, data: Grade, repo: Repo):
     return save_grades(
         repo,
@@ -357,7 +318,7 @@ def grade_submission(id: UUID, submission_id: UUID, data: Grade, repo: Repo):
     )
 
 
-@router.put("/assignments/{id}/grades")
+@router.put("/assignments/{id}/grades", response_model=schema.SaveCount)
 def grade_submissions(id: UUID, data: Grades, repo: Repo):
     return save_grades(repo, repo.target(Assignment, id), data.rows)
 
@@ -396,32 +357,14 @@ def release(repo, a, publish, partial=False):
     return {"published": publish}
 
 
-@router.post("/assignments/{id}/grades/publish")
+@router.post("/assignments/{id}/grades/publish", response_model=schema.PublicationState)
 def publish_grades(id: UUID, repo: Repo, data: Publication | None = None):
     return release(repo, repo.target(Assignment, id), True, bool(data and data.allow_partial))
 
 
-@router.post("/assignments/{id}/grades/unpublish")
+@router.post("/assignments/{id}/grades/unpublish", response_model=schema.PublicationState)
 def unpublish_grades(id: UUID, repo: Repo):
     return release(repo, repo.target(Assignment, id), False)
-
-
-class Exam(Input):
-    name: str = Field(min_length=1, max_length=160)
-    category: str = Field(min_length=1, max_length=80)
-    total_marks: Mark = Field(gt=0)
-    weight: Mark = Field(le=100)
-
-
-class ResultRow(Input):
-    enrollment_id: UUID
-    marks: Mark | None = None
-    absent: bool = False
-    version: AwareDatetime | None = None
-
-
-class MarksInput(Correction):
-    rows: list[ResultRow] = Field(min_length=1)
 
 
 def assessment_info(exam):
@@ -436,7 +379,7 @@ def assessment_info(exam):
     )
 
 
-@router.get("/courses/{offering_id}/assessments")
+@router.get("/courses/{offering_id}/assessments", response_model=schema.FacultyAssessments)
 def list_assessments(offering_id: UUID, repo: Repo):
     from sqlalchemy import func
 
@@ -466,7 +409,9 @@ def list_assessments(offering_id: UUID, repo: Repo):
     )
 
 
-@router.post("/courses/{offering_id}/assessments", status_code=201)
+@router.post(
+    "/courses/{offering_id}/assessments", status_code=201, response_model=schema.ExamDetail
+)
 def create_assessment(offering_id: UUID, data: Exam, repo: Repo):
     repo.course(offering_id)
     require(
@@ -481,7 +426,7 @@ def create_assessment(offering_id: UUID, data: Exam, repo: Repo):
     return response
 
 
-@router.delete("/assessments/{id}")
+@router.delete("/assessments/{id}", response_model=schema.Deleted)
 def delete_assessment(id: UUID, repo: Repo):
     e = repo.target(Assessment, id)
     require(not repo.results(e) and not repo.linked(e), "assessment_in_use", 409)
@@ -491,12 +436,16 @@ def delete_assessment(id: UUID, repo: Repo):
     return {"deleted": True}
 
 
-@router.get("/assessments/{id}/marks")
+@router.get("/assessments/{id}/marks", response_model=schema.MarksGrid)
 def marks_grid(id: UUID, repo: Repo):
     e = repo.target(Assessment, id)
     roster = repo.roster(e.course_offering_id)
     results = repo.results(e)
     linked = repo.linked(e)
+    submitted = {s.enrollment_id for s in repo.submissions(linked).values()} if linked else set()
+    open_for_marks = not linked or (
+        linked.status != "draft" and repo.clock() >= utc(linked.deadline_at)
+    )
     items = []
     for eid, student in roster.items():
         r = results.get(eid)
@@ -505,6 +454,7 @@ def marks_grid(id: UUID, repo: Repo):
                 **student,
                 marks=str(r.marks_obtained) if r and not r.absent else None,
                 absent=bool(r and r.absent),
+                can_mark_absent=open_for_marks and eid not in submitted,
                 published=bool(r and r.published),
                 version=utc(r.updated_at) if r else None,
             )
@@ -539,7 +489,7 @@ def record(repo, exam, r, eid, marks, reason):
     return r
 
 
-@router.put("/assessments/{id}/marks")
+@router.put("/assessments/{id}/marks", response_model=schema.SaveCount)
 def enter_marks(id: UUID, data: MarksInput, repo: Repo):
     e = repo.target(Assessment, id)
     roster = repo.roster(e.course_offering_id)
@@ -558,7 +508,12 @@ def enter_marks(id: UUID, data: MarksInput, repo: Repo):
         require(not (e.published or (r and r.published)) or data.reason, "reason_required", 422)
         require(
             not linked
-            or (row.absent and eid not in submitted and repo.clock() >= utc(linked.deadline_at)),
+            or (
+                row.absent
+                and linked.status != "draft"
+                and eid not in submitted
+                and repo.clock() >= utc(linked.deadline_at)
+            ),
             "grade_through_assignment",
             409,
         )
@@ -580,7 +535,7 @@ def enter_marks(id: UUID, data: MarksInput, repo: Repo):
     return {"saved": len(data.rows)}
 
 
-@router.get("/assessments/{id}/preview")
+@router.get("/assessments/{id}/preview", response_model=schema.CoursePreview)
 def result_preview(id: UUID, repo: Repo):
     return {"items": repo.preview(repo.target(Assessment, id).course_offering_id)}
 
@@ -604,11 +559,11 @@ def release_exam(repo, id, publish):
     return {"published": publish}
 
 
-@router.post("/assessments/{id}/publish")
+@router.post("/assessments/{id}/publish", response_model=schema.PublicationState)
 def publish_assessment(id: UUID, repo: Repo):
     return release_exam(repo, id, True)
 
 
-@router.post("/assessments/{id}/unpublish")
+@router.post("/assessments/{id}/unpublish", response_model=schema.PublicationState)
 def unpublish_assessment(id: UUID, repo: Repo):
     return release_exam(repo, id, False)
