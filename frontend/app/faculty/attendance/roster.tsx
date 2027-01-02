@@ -4,51 +4,13 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ApiClientError, saveAttendance, type RollCall, type Mark } from "../../../lib/api/client";
 import { EmptyState } from "../../../components/page-states";
+import { useWarnOnLeave } from "../use-warn";
 import { labels } from "./meeting-list";
 
 const options = ["present","absent","late","leave"] as const;
 const title = {present:"Present", absent:"Absent", late:"Late", leave:"Leave"};
 type Student = RollCall["students"][number];
 type Choice = Mark["status"];
-
-function useWarnOnLeave(dirty: boolean) {
-  useEffect(() => {
-    if (!dirty) return;
-    function warn(event: BeforeUnloadEvent) {
-      event.preventDefault();
-      event.returnValue = true;
-    }
-    function leaving(event: MouseEvent) {
-      if (!(event.target instanceof Element)) return;
-      const exit = event.target.closest("a[href], [role=menuitem]");
-      if (exit && !window.confirm("Leave without saving the attendance changes?")) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    }
-    let restoring = false;
-    function back(event: PopStateEvent) {
-      if (restoring) {
-        restoring = false;
-        event.stopImmediatePropagation();
-        return;
-      }
-      if (!window.confirm("Discard unsaved attendance changes?")) {
-        event.stopImmediatePropagation();
-        restoring = true;
-        history.go(1);
-      }
-    }
-    window.addEventListener("beforeunload", warn);
-    document.addEventListener("click", leaving, true);
-    window.addEventListener("popstate", back, true);
-    return () => {
-      window.removeEventListener("beforeunload", warn);
-      document.removeEventListener("click", leaving, true);
-      window.removeEventListener("popstate", back, true);
-    };
-  }, [dirty]);
-}
 
 export function StatusChoice({student, disabled, onSelect}: {
   student: Student; disabled: boolean; onSelect: (value: Choice) => void;

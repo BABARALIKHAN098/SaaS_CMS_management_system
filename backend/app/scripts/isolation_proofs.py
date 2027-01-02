@@ -5,6 +5,18 @@ from pathlib import Path
 BACKEND = Path(__file__).resolve().parents[2]
 CASES = (
     (
+        "app/faculty/grading_repository.py",
+        b".where(model.tenant_id == self.tenant_id)",
+        b"",
+        "test_isolation.py::test_grading_isolation",
+    ),
+    (
+        "app/faculty/grading_repository.py",
+        b".where(field.in_(self.assigned(self.actor)))",
+        b"",
+        "test_isolation.py::test_grading_isolation",
+    ),
+    (
         "app/faculty/roll_repository.py",
         b"Instructor.tenant_id == self.tenant_id,",
         b"",

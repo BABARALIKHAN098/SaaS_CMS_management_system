@@ -265,7 +265,7 @@ def test_postgresql_assignment_list_query_plan(postgres_session):
 
     statement = (
         AssignmentRepository(postgres_session, tenant.id)
-        ._student_assignments(enrollment.student_id)
+        ._student_assignments(enrollment.student_id, datetime(2026, 1, 15, tzinfo=UTC))
         .order_by(Assignment.deadline_at, Course.code, Assignment.title)
         .limit(20)
     )

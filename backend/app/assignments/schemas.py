@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
@@ -12,7 +13,9 @@ class AssignmentItem(BaseModel):
     title: str
     description: str | None
     assignment_type: Literal["assignment", "quiz", "project"]
-    total_marks: int
+    total_marks: int | Decimal
+    marks_obtained: Decimal | None = None
+    feedback: str | None = None
     starts_at: datetime
     deadline_at: datetime
     timezone: str

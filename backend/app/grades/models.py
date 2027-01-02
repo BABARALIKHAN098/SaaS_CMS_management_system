@@ -67,6 +67,7 @@ class Assessment(UUIDPrimaryKey, Timestamped, Base):
 
     tenant_id: Mapped[UUID] = mapped_column(ForeignKey("tenants.id"))
     course_offering_id: Mapped[UUID] = mapped_column(Uuid)
+    published: Mapped[bool] = mapped_column(default=False, server_default=false())
     name: Mapped[str] = mapped_column(String(160))
     category: Mapped[str] = mapped_column(String(80))
     total_marks: Mapped[Decimal] = mapped_column(Numeric(9, 2))
@@ -86,11 +87,13 @@ class AssessmentResult(UUIDPrimaryKey, Timestamped, Base):
             ["enrollments.tenant_id", "enrollments.id", "enrollments.course_offering_id"],
         ),
         CheckConstraint("marks_obtained >= 0"),
+        CheckConstraint("absent = (marks_obtained IS NULL)", name="ck_assessment_absence"),
     )
 
     tenant_id: Mapped[UUID] = mapped_column(ForeignKey("tenants.id"))
     course_offering_id: Mapped[UUID] = mapped_column(Uuid)
     enrollment_id: Mapped[UUID] = mapped_column(Uuid)
     assessment_id: Mapped[UUID] = mapped_column(Uuid)
-    marks_obtained: Mapped[Decimal] = mapped_column(Numeric(9, 2))
+    absent: Mapped[bool] = mapped_column(default=False, server_default=false())
+    marks_obtained: Mapped[Decimal | None] = mapped_column(Numeric(9, 2))
     published: Mapped[bool] = mapped_column(default=False, server_default=false())

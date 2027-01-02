@@ -53,3 +53,17 @@
   .roll-meeting > div, .roll-meeting a, .roll-dates input { width: 100%; }
   .roll-counts { gap: 6px; }
 }
+.coursework, .coursework fieldset, .grade-grid { display:grid; gap:var(--space-4); min-width:0; }
+.coursework fieldset { border:none; margin:0; padding:0; }
+.coursework label { display:grid; gap:.4rem; font-weight:600; min-width:0; }
+.coursework input:not([type=checkbox]), .coursework select, .coursework textarea {
+  padding:.65rem; min-width:0; width:100%; max-width:100%; background:var(--surface); color:inherit;
+  border:1px solid var(--muted); border-radius:.5rem; font:inherit; font-weight:400;
+}
+.coursework label:has(input[type=checkbox]) { display:flex; align-items:center; margin-top:.5rem; }
+.coursework button { margin-block:.4rem; min-height:44px; padding:.5rem .9rem; color:var(--on-brand); background:var(--brand); border:0; border-radius:.5rem; cursor:pointer; }
+.coursework button:disabled { background:var(--surface-muted); color:var(--muted); cursor:not-allowed; }
+.grade-row { display:grid; grid-template-columns:1fr 1fr 1.3fr; gap:var(--space-4); align-items:center; }
+.grade-row h2 { font-size:1rem; }
+.coursework .faculty-actions { align-items:end; }
+@media(max-width:640px) { .grade-row {grid-template-columns:minmax(0,1fr)} .coursework .faculty-actions label {width:100%} }

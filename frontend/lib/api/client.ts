@@ -251,6 +251,10 @@ async function downloadProtectedFile(path: string, filename: string) {
   const objectUrl = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = objectUrl;
+  if (path.startsWith("/api/v1/faculty/")) {
+    link.target = "_blank";
+    link.rel = "noopener";
+  }
   link.download = filename;
   link.click();
   URL.revokeObjectURL(objectUrl);
@@ -462,4 +466,19 @@ export function courseAttendance(id: string, page: number, riskOnly: boolean, or
   return backendRequest<FacultyTypes["CourseAttendance"]>(
     "/api/v1/faculty/courses/" + encodeURIComponent(id) + "/attendance/summary?" + query
   );
+}
+
+
+export function coursework<T>(path: string, method = "GET", data?: unknown) {
+  return backendRequest<T>("/api/v1/faculty/" + path, {method, body: JSON.stringify(data)});
+}
+
+export async function putBrief(id: string, file: File) {
+  const form = new FormData();
+  form.append("file", file);
+  return parseResponse(await authenticatedFetch("/api/v1/faculty/assignments/" + id + "/brief", { method:"PUT", body:form }));
+}
+
+export function facultyPdf(path: string) {
+  return downloadProtectedFile("/api/v1/faculty/" + path, path.endsWith("brief") ? "brief.pdf" : "submission.pdf");
 }

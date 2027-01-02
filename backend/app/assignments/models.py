@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import (
@@ -9,9 +10,11 @@ from sqlalchemy import (
     Index,
     Integer,
     LargeBinary,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
+    false,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import Uuid
@@ -22,6 +25,18 @@ from app.core.database import Base, Timestamped, UUIDPrimaryKey
 class Assignment(UUIDPrimaryKey, Timestamped, Base):
     __tablename__ = "assignments"
     __table_args__ = (
+        CheckConstraint("status IN ('draft','published','closed')", name="ck_assignment_state"),
+        ForeignKeyConstraint(
+            ["tenant_id", "created_by_faculty_id"],
+            ["faculty_profiles.tenant_id", "faculty_profiles.id"],
+            name="fk_assignment_creator",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "assessment_id", "course_offering_id"],
+            ["assessments.tenant_id", "assessments.id", "assessments.course_offering_id"],
+            name="fk_assignment_exam",
+        ),
+        UniqueConstraint("tenant_id", "assessment_id", name="uq_assignment_exam"),
         UniqueConstraint("tenant_id", "id", name="uq_assignments_tenant_id_id"),
         UniqueConstraint(
             "tenant_id", "id", "course_offering_id", name="uq_assignments_tenant_id_offering"
@@ -54,7 +69,11 @@ class Assignment(UUIDPrimaryKey, Timestamped, Base):
     assignment_type: Mapped[str] = mapped_column(
         String(20), nullable=False, default="assignment", server_default="assignment"
     )
-    total_marks: Mapped[int] = mapped_column(Integer, nullable=False)
+    total_marks: Mapped[Decimal] = mapped_column(Numeric(9, 2))
+    status: Mapped[str] = mapped_column(String(16), default="published", server_default="published")
+    created_by_faculty_id: Mapped[UUID | None]
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    assessment_id: Mapped[UUID | None]
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     deadline_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     availability: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -73,6 +92,13 @@ class Submission(UUIDPrimaryKey, Timestamped, Base):
             name="uq_submissions_tenant_assignment_enrollment",
         ),
         CheckConstraint("status IN ('submitted', 'graded')", name="ck_submissions_status"),
+        ForeignKeyConstraint(
+            ["tenant_id", "graded_by_faculty_id"],
+            ["faculty_profiles.tenant_id", "faculty_profiles.id"],
+            name="fk_submission_grader",
+        ),
+        CheckConstraint("marks_obtained >= 0", name="ck_submission_marks"),
+        CheckConstraint("length(feedback) <= 2000", name="ck_submission_feedback"),
         CheckConstraint("file_size > 0", name="ck_submissions_file_size"),
         ForeignKeyConstraint(
             ["tenant_id", "assignment_id", "course_offering_id"],
@@ -98,3 +124,27 @@ class Submission(UUIDPrimaryKey, Timestamped, Base):
     status: Mapped[str] = mapped_column(
         String(20), nullable=False, default="submitted", server_default="submitted"
     )
+
+    graded_by_faculty_id: Mapped[UUID | None]
+    graded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    marks_obtained: Mapped[Decimal | None] = mapped_column(Numeric(9, 2))
+    feedback: Mapped[str | None] = mapped_column(String(2000))
+    grade_published: Mapped[bool] = mapped_column(default=False, server_default=false())
+
+
+class GradingAudit(UUIDPrimaryKey, Timestamped, Base):
+    __tablename__ = "grading_audit_log"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "faculty_id"], ["faculty_profiles.tenant_id", "faculty_profiles.id"]
+        ),
+    )
+    tenant_id: Mapped[UUID] = mapped_column(ForeignKey("tenants.id"), index=True)
+    faculty_id: Mapped[UUID]
+    action: Mapped[str] = mapped_column(String(50))
+    target_type: Mapped[str] = mapped_column(String(40))
+    target_id: Mapped[UUID]
+    previous_marks: Mapped[Decimal | None] = mapped_column(Numeric(9, 2))
+    new_marks: Mapped[Decimal | None] = mapped_column(Numeric(9, 2))
+    reason: Mapped[str | None] = mapped_column(String(500))
+    ip_address: Mapped[str | None] = mapped_column(String(64))

@@ -10,7 +10,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from app.academics.models import Course, CourseOffering, Enrollment, Program, Student, Term
-from app.assignments.models import Assignment, Submission
+from app.assignments.models import Assignment, GradingAudit, Submission
 from app.assignments.pdf import validate_pdf
 from app.attendance.models import AttendanceAudit, AttendanceRecord, AttendanceSession
 from app.auth.models import AuditLog, RefreshToken, User
@@ -53,6 +53,9 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
             AttendanceAudit,
             AttendanceRecord,
             AttendanceSession,
+            GradingAudit,
+            Submission,
+            Assignment,
             Instructor,
             FacultyProfile,
             AcademicCalendarEvent,
@@ -72,8 +75,6 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
             Assessment,
             CourseResult,
             GradeScale,
-            Submission,
-            Assignment,
             Exam,
             MakeupClass,
             ClassSession,
@@ -284,6 +285,8 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
                     id=stable_id(slug, "assignment", f"{offering.id}:brief"),
                     tenant_id=tenant_id,
                     course_offering_id=offering.id,
+                    created_by_faculty_id=staff[index % 3].id,
+                    published_at=now - timedelta(days=31),
                     title=f"Fictional Course Brief {index + 1}",
                     description="Analyze a fictional case using course concepts.",
                     assignment_type=("assignment", "quiz", "project", "assignment")[index],
@@ -411,11 +414,39 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
                 tenant_id=tenant_id,
                 course_offering_id=offerings[0].id,
                 name="Fictional midterm",
+                published=True,
                 category="Exam",
                 total_marks=Decimal(40),
                 weight=Decimal(40),
             )
-            session.add_all([*scale, historical_offering, assessment])
+            final = Assessment(
+                tenant_id=tenant_id,
+                course_offering_id=offerings[0].id,
+                name="Fictional final",
+                category="Exam",
+                total_marks=60,
+                weight=60,
+            )
+            session.add_all([*scale, historical_offering, assessment, final])
+            examples = []
+            for index, title in enumerate(
+                ["Draft case study", "Review queue", "Awaiting release", "Published review"]
+            ):
+                example = Assignment(
+                    id=stable_id(slug, "assignment", title),
+                    tenant_id=tenant_id,
+                    course_offering_id=offerings[3].id,
+                    created_by_faculty_id=staff[0].id,
+                    title=title,
+                    total_marks=25,
+                    availability="Available to enrolled students",
+                    starts_at=now - timedelta(days=14),
+                    deadline_at=now - timedelta(days=2) if index else now + timedelta(days=14),
+                    status=("draft", "published", "published", "closed")[index],
+                    published_at=now - timedelta(days=14) if index else None,
+                )
+                session.add(example)
+                examples.append(example)
             session.flush()
             for index, section in enumerate(offerings):
                 session.add(
@@ -485,7 +516,7 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
                 )
             )
             rolls = demo_rolls(session, tenant, staff, offerings, now)
-            audit_entries=[]
+            audit_entries = []
             for student_index in range(10):
                 registration = f"{short_code}-FIC-{student_index + 1:03d}"
                 user = User(
@@ -612,6 +643,37 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
                                 published=True,
                             )
                         )
+                    if course_index == 0 and student_index < 3:
+                        session.add(
+                            AssessmentResult(
+                                tenant_id=tenant_id,
+                                course_offering_id=offering.id,
+                                enrollment_id=enrollment_id,
+                                assessment_id=final.id,
+                                marks_obtained=48 - student_index,
+                            )
+                        )
+                    if course_index == 3 and student_index in (1, 2):
+                        for index, example in enumerate(examples[1:], 1):
+                            graded = index > 1 or student_index == 1
+                            session.add(
+                                Submission(
+                                    tenant_id=tenant_id,
+                                    assignment_id=example.id,
+                                    enrollment_id=enrollment_id,
+                                    course_offering_id=offering.id,
+                                    file_name="example.pdf",
+                                    file_size=len(sample_pdf_bytes),
+                                    file_content=sample_pdf_bytes,
+                                    created_at=now - timedelta(days=4),
+                                    status="graded" if graded else "submitted",
+                                    graded_by_faculty_id=staff[0].id if graded else None,
+                                    graded_at=now - timedelta(days=1) if graded else None,
+                                    marks_obtained=21 if graded else None,
+                                    grade_published=index == 3,
+                                    feedback="Clear explanation." if graded else None,
+                                )
+                            )
                     if student_index == 0 and course_index in (1, 2):
                         assignment = assignments[offering.id]
                         session.add(
@@ -624,6 +686,7 @@ def seed_demo_data(engine: Engine, demo_password: str) -> None:
                                 file_name="fictional-course-brief.pdf",
                                 file_size=len(sample_pdf_bytes),
                                 file_content=sample_pdf_bytes,
+                                grade_published=course_index == 2,
                                 status="submitted" if course_index == 1 else "graded",
                             )
                         )

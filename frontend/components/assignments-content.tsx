@@ -164,7 +164,9 @@ export function AssignmentDetailContent({
         <p>Current submission: <strong>{item.submission_file_name}</strong></p>
       )}
       {item.status === "graded" && (
-        <p>Submission graded.</p>
+        <div><p>Submission graded.</p>
+          {item.marks_obtained != null && <p>Marks earned <strong>{item.marks_obtained} / {item.total_marks}</strong></p>}
+          {item.feedback && <p style={{whiteSpace:"pre-wrap"}}>Feedback {item.feedback}</p>}</div>
       )}
       {item.can_delete_submission && (
         <button className="retry" type="button" disabled={busy} onClick={() => void removeSubmission()}>

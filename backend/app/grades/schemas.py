@@ -20,7 +20,7 @@ class GradeList(BaseModel):
 class AssessmentGrade(BaseModel):
     name: str
     category: str
-    marks_obtained: Decimal
+    marks_obtained: Decimal | None
     total_marks: Decimal
     weight: Decimal
 

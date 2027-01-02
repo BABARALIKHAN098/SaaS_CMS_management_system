@@ -15,6 +15,7 @@ from app.auth.router import router as auth_router
 from app.core.config import settings
 from app.course_resources.router import router as course_resources_router
 from app.events.router import router as events_router
+from app.faculty.grading_router import router as grading_router
 from app.faculty.roll_router import router as roll_router
 from app.faculty.router import router as faculty_router
 from app.fees.router import router as fees_router
@@ -39,6 +40,7 @@ app.include_router(student_features_router, prefix="/api/v1")
 app.include_router(course_resources_router, prefix="/api/v1")
 app.include_router(services_router, prefix="/api/v1")
 app.include_router(events_router, prefix="/api/v1")
+app.include_router(grading_router, prefix="/api/v1")
 app.include_router(roll_router, prefix="/api/v1")
 app.include_router(faculty_router, prefix="/api/v1")
 app.include_router(fees_router, prefix="/api/v1")
@@ -104,6 +106,30 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
         "incomplete_roster": ("incomplete_roster", "Mark each eligible student exactly once."),
         "not_found": ("not_found", "Not found"),
     }
+    messages.update(
+        {
+            key: (key, value)
+            for key, value in {
+                "read_only": "Faculty on leave have read-only access.",
+                "stale_version": "This record changed. Reload before saving.",
+                "assignment_locked": "This assignment is locked.",
+                "grading_locked": "Grading opens at the deadline.",
+                "review_locked": "Review opens at the deadline.",
+                "deadline_locked": "Only an extension before grading is allowed.",
+                "weight_exceeded": "Combined weights cannot exceed 100%.",
+                "missing_marks": "Enter a mark or absence for each enrolled student.",
+                "invalid_pdf": "Choose a valid PDF without encryption or active content.",
+                "file_too_large": "The PDF exceeds the campus upload limit.",
+                "reason_required": "Enter a reason for changing published marks.",
+                "marks_out_of_range": "Check the marks against the total.",
+                "ungraded_submissions": "Finish grading or confirm partial publication.",
+                "invalid_range": "Check the start, deadline and total marks.",
+                "assessment_incompatible": "Choose an unused assessment with a matching total.",
+                "grade_through_assignment": "Grade linked work through its assignment.",
+                "assessment_in_use": "This assessment already has marks or linked work.",
+            }.items()
+        }
+    )
     code, message = messages.get(code, ("http_error", "Request failed"))
     return error_response(request, code, message, exc.status_code)
 
