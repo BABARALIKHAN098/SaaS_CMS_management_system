@@ -38,7 +38,7 @@ export default function GradeDetailPage() {
               <ul>
                 {grade.data.assessments.map((assessment, index) => (
                   <li key={index}>
-                    <strong>{assessment.name}</strong> ({assessment.category}) · {assessment.marks_obtained} / {assessment.total_marks} · {assessment.weight}% weight
+                    <strong>{assessment.name}</strong> ({assessment.category}) · {assessment.marks_obtained ?? "\u2014"} / {assessment.total_marks} · {assessment.weight}% weight
                   </li>
                 ))}
               </ul>

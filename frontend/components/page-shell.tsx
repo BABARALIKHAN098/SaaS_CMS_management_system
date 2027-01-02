@@ -15,7 +15,7 @@ const moduleIcons: Record<string, PortalIconName> = {
   dashboard: "home", profile: "profile", fees: "wallet", events: "timetable",
   announcements: "notices", calendar: "timetable", "help-desk": "help",
   contacts: "phone", library: "search", courses: "courses", assignments: "assignments",
-  grades: "exams", results: "gpa", attendance: "attendance", exams: "exams", timetable: "clock",
+  grading: "exams", grades: "exams", results: "gpa", attendance: "attendance", exams: "exams", timetable: "clock",
 };
 
 const navigation = [
@@ -25,7 +25,7 @@ const navigation = [
 ];
 
 const facultyNavigation = [
-  { label: "Faculty portal", links: [["/faculty/dashboard", "Dashboard"], ["/faculty/courses", "My Courses"], ["/faculty/attendance", "Attendance"]] },
+  { label: "Faculty portal", links: [["/faculty/dashboard", "Dashboard"], ["/faculty/courses", "My Courses"], ["/faculty/attendance", "Attendance"], ["/faculty/assignments", "Assignments"], ["/faculty/grading", "Grading"]] },
 ];
 
 function Navigation({ onNavigate, libraryEnabled }: { onNavigate?: () => void; libraryEnabled: boolean }) {

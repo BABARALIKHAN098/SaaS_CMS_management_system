@@ -30,8 +30,11 @@ export default function FacultyDashboard() {
           <p>{slot.start_time.slice(0,5)} - {slot.end_time.slice(0,5)} / Section {slot.section} / {slot.room ?? "Room pending"}</p>
         </article>)}
       </section>}
+    <h2>Coursework</h2>
+    <div className="faculty-grid"><Link className="panel" href="/faculty/assignments">Assignments</Link>
+      <Link className="panel" href="/faculty/grading">Grading</Link></div>
     <h2>Coming soon</h2>
-    <div className="faculty-grid">{["Assignments","Grading","Marks entry","Announcements"].map(name =>
+    <div className="faculty-grid">{["Announcements"].map(name =>
       <div key={name} className="panel" aria-disabled="true">{name}</div>)}</div>
   </>}</FacultyData>;
 }
