@@ -214,3 +214,13 @@ For `faculty01`, go back two days to review an automatically marked roster. For 
 The attendance-worker service runs on startup and every 15 minutes. Run a single sweep with `docker compose exec backend python -m app.scripts.attendance_auto_absent --once`. Inspect totals with `docker compose logs attendance-worker`. The defaults allow 24 hours after class end before automatic absence and 24 hours from initial marking to correct it. Existing deployments begin tracking new meetings when migration 0012 runs.
 
 Use `faculty03` to try the shared section as an assistant and `faculty04` for the empty state. The example password in `.env.example` is `demo-only-change-me`. To check the query counts, set `TIMETABLE_POSTGRES_TEST_URL` to a disposable PostgreSQL database where the test account can create a temporary schema and run `pytest -s tests/test_attendance_performance.py` from `backend`. The test also exercises a 150-student roster.
+
+## Faculty grading (Spec 12)
+
+Use the local demo only. `docker compose exec backend python -m app.scripts.seed` rebuilds both fictional tenants and replaces prior demo changes. Start with `docker compose up -d --build` and `docker compose exec backend alembic upgrade head`.
+
+Sign into demo-a as `faculty01` with the configured demo password (development default `demo-only-change-me`). Open Assignments and review FIC202. Review queue has work still to grade, Awaiting release has private grades and Published review shows the closed state. FIC101 has a published midterm and a partially filled final. FIC401 has no students. Use `A-FIC-002` to check student visibility. Use `faculty02` to check unrelated offerings.
+
+For a new assignment save a draft, attach an optional PDF and publish. Students can submit at or after the start time and strictly before the deadline. After the deadline, review downloads, enter grades and publish separately. Enter or Shift+Enter moves through enabled marks fields. Linked assignments require the same total as their assessment. Record absences explicitly in Grading before publishing linked work.
+
+See [confirmed rules](docs/discovery/faculty-grading.md) and [PostgreSQL measurements](docs/grading-performance.md).

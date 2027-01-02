@@ -1,4 +1,4 @@
-﻿# Faculty assignments and grading
+# Faculty assignments and grading
 
 These workflows follow common university practice. No live university screens were available.
 
@@ -21,3 +21,4 @@ These workflows follow common university practice. No live university screens we
 
 - One assignment links to one assessment of the same offering and total. A linked assessment accepts marks through its assignment, with explicit absence for non-submitters. Incomplete linked work must satisfy assessment completeness before coordinated publication.
 - Faculty resolve concurrent edits by reloading current values.
+- Reuse a student's recorded semester within a term. Otherwise increment the most recent prior semester, starting at 1 for students without earlier results.

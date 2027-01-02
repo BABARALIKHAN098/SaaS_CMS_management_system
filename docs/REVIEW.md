@@ -216,3 +216,9 @@ All seeded endpoints and the normal scheduled scan finished under 500 ms in this
 #### Verification
 
 The backend checks cover cross-role denials, assistant access, stale submissions, audit actors and IPs, tenant-local dates, summary ordering and pagination. The PostgreSQL test confirms that reordered marks and optional remarks stay with their students. The migration round trip also preserves the earlier SQLite upload-limit triggers. Frontend lint, type checking, the production build and 45 component tests passed. Three local Chromium journeys passed, including unsaved navigation, keyboard entry, submission, correction, student visibility and foreign-class denial. Axe reported zero violations on the class list, filtered summary and the roster at 360, 640, 768, 1024, 1440 and 1920 px in light and dark modes. Each roster radio target measured at least 44 by 44 px.
+
+### Spec 12 Faculty assignments and grading
+
+Faculty manage drafts, brief downloads, assignment publication, closure, review, bulk grades, feedback and assessment results. Student visibility and confirmed absence rules are covered by the [discovery note](discovery/faculty-grading.md). Check [query measurements](grading-performance.md) and the grading journeys in backend/tests/test_faculty_grading.py and frontend/e2e/grading.spec.ts.
+
+The isolation test first failed on the missing assignment route. Removing the grading repository tenant predicate and then its instructor assignment predicate each caused test_grading_isolation to fail. Both were restored and the eight checks in the proof runner passed. The migration upgrade, downgrade and second upgrade ran on an empty PostgreSQL 16 schema. Downgrade is meant for empty databases because the previous schema cannot represent null absences or fractional totals.
