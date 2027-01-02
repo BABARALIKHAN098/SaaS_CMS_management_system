@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const demoPassword = "demo-only-change-me";
-const backend = "http://localhost:8000";
+const backend = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 async function signInAsDemoA(page: import("@playwright/test").Page) {
   await page.goto("/login");
